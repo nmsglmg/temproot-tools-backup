@@ -831,7 +831,7 @@ function match(r,terms){
     if(ds.indexOf(fbrand.value)<0)return false;
   }
   if(!terms.length)return true;
-  var hay=[r.device,r.model,r.system,r.kernel,r.tool,r.link,r.note,r.source,r.kind,arr(r.cve).join(' '),arr(r.kf).join(' ')].join(' ').toLowerCase();
+  var hay=norm([r.device,r.model,r.system,r.kernel,r.tool,r.link,r.note,r.source,r.kind,arr(r.cve).join(' '),arr(r.kf).join(' ')].join(' '));
   return terms.every(function(t){return hay.indexOf(t)>=0});
 }
 function tag(s,cls,terms){return '<span class="tag '+cls+'">'+mark(s,terms||[])+'</span>'}
@@ -913,7 +913,7 @@ function cardHTML(g,terms){
     '<div class="cardfoot"><span>内核 <b>'+g.kernels.length+'</b></span><span>工具 <b>'+g.tools.length+'</b></span><span>链接 <b>'+g.urls.length+'</b></span></div></div></article>';
 }
 function apply(){
-  var terms=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  var terms=q.value.trim().toLowerCase().split(/\s+/).map(norm).filter(Boolean);
   var src,rows;
   if(view==='device'){
     /* 机型视图按机型自身属性过滤品牌/机型，避免多机型记录把同记录的其他机型一起带出来 */
