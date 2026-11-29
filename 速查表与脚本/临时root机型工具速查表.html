@@ -389,8 +389,12 @@ function match(r,terms){
     if(ds.indexOf(norm(fdev.value))<0)return false;
   }
   if(ftool.value){
-    var ts=splitTools(r.tool).map(norm);
-    if(ts.indexOf(norm(ftool.value))<0)return false;
+    if(ftool.value==='未标注工具（见记录）'){
+      if(splitTools(r.tool).length>0)return false;
+    }else{
+      var ts=splitTools(r.tool).map(norm);
+      if(ts.indexOf(norm(ftool.value))<0)return false;
+    }
   }
   if(fsrc.value&&r.source!==fsrc.value)return false;
   if(flink.checked&&!arr(r.urls).length)return false;
