@@ -852,7 +852,8 @@ function linkCell(urls,terms){
   if(!urls||!urls.length)return '—';
   return urls.slice(0,4).map(function(u){
     var host=u.replace(/^https?:\/\//,'').split('/')[0];
-    return '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+mark(host,terms)+'</a>';
+    var pwd=u.indexOf('wwaod.lanzouu.com/ig2OD4hmifgd')>=0?'<span style="color:var(--dim)">（密码 424h）</span>':'';
+    return '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+mark(host,terms)+'</a>'+pwd;
   }).join('<br>')+(urls.length>4?' <span style="color:var(--dim)">+'+(urls.length-4)+'</span>':'');
 }
 function kernCell(a,terms,n){
