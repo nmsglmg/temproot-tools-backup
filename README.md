@@ -1,0 +1,56 @@
+# 临时 ROOT 工具包备份
+
+来源：酷安公开动态采集 + 手机本地工具包（2026-11-29）。
+用途：个人备份 / 机型适配研究。使用前请自行核实机型、内核与风险，刷机有变砖风险。
+
+## 目录说明
+
+按漏洞 / 适用场景分目录，与原手机目录结构一致。
+
+### CVE-2026-43284
+
+- `AAA-临时ROOT-2.1-release.apk`
+- `DirtyFrag-v1.18.apk`
+
+### CVE-2026-43499
+
+- `GhostKey_1.2.0.apk`
+- `GhostLock(改版)(1).apk.1`
+- `GhostLock-release.apk`
+- `Ghostlock PD2118_0.6.1-pd2118.apk.1`
+- `KSuRoot-4.1.2.apk`
+- `LSPrivilege-release.apk`
+
+### CVE-2026-98260
+
+- `DirtyFragX-v2.0.0.apk`
+- `SukiSU Nova.apk`
+- `TimerRoot.apk`
+- `白鹿提权助手_20.0.apk`
+
+### CVE-99491/98499
+
+- `uhidroot-v1.3.1-arm64-v8a-release.apk`
+
+### 其他专用包
+
+- `IQOO 15IQOO Z 11 Turbo/`、`IQOO Neo3/`、`IQOO Neo5/`、`OPPO 4 系提权/`、`OPPO Reno6 Pro+/`、`OPPO 系列/`、`vivoX300Ultra.../`：厂商/机型专用整合包与 OneClick Root。
+
+## 已有官方 GitHub 的工具（可直接同步官方源）
+
+| 工具 | 官方仓库 | 说明 |
+|---|---|---|
+| uhidroot | https://github.com/aapplle/uhidroot | 本仓库内的 v1.3.1 与官方 Release 一致（tool sha256 已核对） |
+| DFRoot / 手雷 | https://github.com/diabl0w/DFRoot | 社区广泛引用的 DFRoot 仓库（另有多个 fork） |
+| DirtyFrag | https://github.com/V4bel/dirtyfrag | CVE-2026-43284 相关源码入口之一 |
+| KernelSU / SukiSU | https://github.com/KernelSU-Next/KernelSU-Next | 管理器本体，SukiSU Nova 为其分支 |
+
+> 备注：部分工具的 GitHub 仓库归属存在多个社区分支，上表仅为参考入口；以各工具作者公布为准。
+
+## 配套速查表
+
+本机生成的 `临时root机型工具速查表.html`（按机型 × 内核 × 漏洞 × 工具聚合，支持搜索）不在本仓库内，需要可单独索取。
+
+## 免责声明
+
+仅用于个人学习与设备维护研究，不提供任何提权指导。请遵守所在地区法律与设备厂商条款。
