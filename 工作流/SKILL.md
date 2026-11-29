@@ -34,6 +34,18 @@ description: 酷安临时root数据 -> 核验 -> 速查表 -> Cloudflare Pages �
 
 ## 五步流程
 
+### 关注列表的读取（重要）
+
+关注作者名单**能从酷安客户端界面直接读取**，不用让用户手动复制：
+
+1. 桌面双击酷安图标启动客户端（或用 computer-use 激活已开的窗口）。
+2. 左侧栏展开 → 点「我的」（侧栏靠下，x≈90,y≈729）→ 进到「我的」页。
+3. 顶部标签栏找到/切到关注用户列表（窗口最大化后是「有摘要的留言」那页的左栏区），能看到一列作者头像+用户名。
+4. 用截图识别用户名，更新 `wf_review/watch_authors.json` 的 `names` 数组；`excluded` 里的用户（天秀宝宝）不加入。
+5. 用户说「刷新关注列表」时重走这一步。
+
+注意：Agent Bridge 的 `/v1/health`、`/v1/search`、`/v1/user/{uid}/feeds` 等端点里**没有** following 端点（试探均 404）；accounts.json 里虽有 cookie/token，但酷安官方 v6 API 有 X-Sign 签名，直接调返回 403。所以从客户端界面读是最可靠路径。
+
 ### 第 1 步：采集（wf_scan.py）
 
 ```bash
