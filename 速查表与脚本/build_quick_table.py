@@ -184,7 +184,7 @@ for table in soup.find_all('table'):
     elif head[:2] == ['机型 / 设备', '可用工具']:
         for r in data:
             add(device=cell(r, '机型'), tool=cell(r, '可用工具'), kernel=cell(r, '内核'),
-                link=cellhtml(r, '下载'), kind='适配', sec=sec)
+                link=cellhtml(r, '下载'), note=cell(r, '备注'), source=cell(r, '来源'), kind='适配', sec=sec)
     elif '工具/案例' in head:
         for r in data:
             add(device=cell(r, '手机型号'), tool=cell(r, '工具'), kernel=cell(r, '版本/内核'),
