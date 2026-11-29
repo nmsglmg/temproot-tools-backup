@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """从汇总 HTML 抽取记录，生成「按厂家/机型 + 按工具」联动速查页。"""
-import re, json, os, zipfile
+import re, json, os, zipfile, collections
 from bs4 import BeautifulSoup
 
 D = 'C:/Users/Administrator/WorkBuddy/2026-11-26-19-16-29/'
@@ -50,8 +50,31 @@ TOOL_CVE = [
 ]
 
 
+# 无下载链接且无工具/无内核的纯宣称、求助、未发布、负面传闻记录，不进速查表
+DROP_SOURCE = {'@爱玩机的大峰 11-28 机型清单'}
+DROP_TOOL = {'（未公开）', '求解', '求包'}
+DROP_KIND = {'待适配', '不采纳'}
+# 来源展示归一：无意义占位合并为「未标注」，渠道/作者仍作为来源保留
+SOURCE_NORM = {
+    '': '未标注', '—': '未标注', '同上': '未标注', '见动态': '未标注',
+    '原帖无链接': '未标注', '原帖无直链，作者 AI 自制工具（@东风风光你就）': '未标注',
+    '原帖预告，未发布（@Himer）': '未标注', '原帖指向模块区': '未标注',
+    '投币自取（含 shizuku-next）': '未标注', '原帖教程': '未标注',
+    '见 7.1': '未标注', '见 7.1 白鹿链接': '未标注', '见 7.1 方法': '未标注',
+    '评论区': '未标注', '评论区取包': '未标注', '进组织免费': '未标注',
+    '网盘总资源': '未标注', '月虹内': '未标注', '安装包': '未标注',
+    'GitHub 开源，GPL-3.0': '未标注', 'RS鹤辞': '酷安实测帖',
+}
+NOISE_SOURCE = re.compile(r'^(求|求解|求包|\(|（|@|原帖|见|未|iQOO Z9x$|OPPO Pad 4 Pro$|荣耀 Play9c$|荣耀 WIN|vivo Pad3 Pro$|X300S$)')
+
+
 def add(device='', model='', system='', kernel='', tool='', cve='', link='', note='', source='', kind='适配', sec=None):
     kernel = re.sub(r'\s+', ' ', kernel or '').strip(' `')
+    if hasattr(device, 'get_text'):
+        device = txt(device)
+    # 「覆盖 A/B/C...」这类清单总览不是具体机型，避免被拆成假机型污染品牌筛选
+    if re.match(r'^\s*覆盖', str(device)) and str(device).count('/') >= 2:
+        device = '多机型（原帖清单总览，未列具体机型）'
     if hasattr(link, 'find_all'):
         urls, link = links(link), txt(link)
     else:
@@ -113,6 +136,10 @@ def section_devices(sec):
                    '项目', '清单', '文档', '.md', 'arm64', 'UAPI', 'boot', '步骤', '作者',
                    '教程', '下载', '链接', '说明', '配置', '脚本', '签名', '尾号', '补丁',
                    '数字', '支持', '下载页', '管理器', '环境']
+            bad2 = ['无需', '自动识别', '保证', '明确列出', '可用联网', '等功能', '同源', '亲测',
+                    '见工具', '已更新', '方案', '教程', '不绑', '按内核', '未列', '冷门', '部分不支持']
+            if any(w in p for w in bad2):
+                continue
             if any(w.lower() in p.lower() for w in bad):
                 continue
             if re.fullmatch(r'(vivo|OPPO|iQOO|小米|一加|三星|荣耀|Pixel|红米|真我|realme|谷歌|华为)', p, re.I):
@@ -240,6 +267,15 @@ if os.path.exists(TIMER_TXT):
             cve='CVE-2026-98260', link=TIMER_URL,
             note='密码 424H · 半官方下载 · 内核族 ' + fam, source='适配列表.txt', kind='适配')
 
+# 11.28 新增机型清单：从汇总文档详情里抽出的具体机型（此前被笼统「覆盖…」串盖住）
+LIST1128_URL = 'https://drive.uc.cn/s/9e39cbf129454?public=1'
+for dev in ['华硕 Zenfone 12', '华硕 Zenfone 11 Ultra', '华硕 ROG Phone 9',
+            '联想拯救者平板 Gen5', '联想小新 Pad Pro 12.7', '联想 Yoga Tab Plus',
+            '红魔 11 Pro+', '摩托罗拉 Razr Fold', 'Nothing Phone 3', 'Infinix GT30 Pro']:
+    add(device=dev, tool='11.28 新增可临时root机型清单',
+        link=LIST1128_URL, note='清单更新帖列出（宣称覆盖，非实测）',
+        source='11.28 新增机型清单', kind='适配')
+
 # uhidroot 官方适配清单（docs/supported-devices.md，2026-11-28）
 # 旧的「13 个机型」概括行已被逐机型清单取代，避免重复与误拆分
 records = [r for r in records if not (r['tool'] == 'uhidroot' and '欧加真 SM8750' in r['device'])]
@@ -307,6 +343,52 @@ for r in records:
         seen.add(key)
         uniq.append(r)
 records = uniq
+
+# ---- 清理：无工具下载链接的纯宣称 / 传闻 / 求助记录 ----
+def is_rumor(r):
+    s, t, k, u = r['source'], r['tool'], r['kind'], r['urls']
+    if s == '颜川爱搞机Y' and k == '宣称':
+        return True                      # 11.28 清单：无工具无链接的纯宣称
+    if s == '11.28 新增机型清单':
+        return True                      # 从同一清单补录的机型（链接只是清单帖）
+    if s == '@爱玩机的大峰 11-28 机型清单' or k == '不采纳':
+        return True
+    if '预告' in s and '未发布' in s:
+        return True
+    if re.match(r'^[一二三四五六七八九十]+、', t):
+        return True                      # 章节标题混入
+    if k == '待适配' and not u:
+        return True                      # 求工具/需求帖，不是成功案例
+    if t.strip() in ('', '同上', '（未公开）', '（作者未公开工具名）', '求解', '求包') and not u:
+        return True
+    return False
+
+before = len(records)
+records = [r for r in records if not is_rumor(r)]
+print('rumor removed', before - len(records))
+
+# ---- 来源归一：占位 / 错位 / 零散单条作者合并 ----
+src_count = collections.Counter(r['source'] for r in records)
+for r in records:
+    s = r['source']
+    if s in SOURCE_NORM:
+        r['source'] = SOURCE_NORM[s]
+    elif NOISE_SOURCE.match(s):
+        r['source'] = '未标注'
+    elif r['urls'] and re.search(r'网盘|商店|镜像|提取码', s):
+        # 带真实链接的渠道来源：去掉冗长作者后缀，保留渠道名便于筛选
+        m = re.match(r'([^（(]+)', s)
+        r['source'] = m.group(1).strip() if m and m.group(1).strip() else s
+    elif src_count[s] <= 2 and not re.search(r'官方|文档|本地包|章节|适配列表|忍者', s):
+        if s and r['kind'] in ('适配', '工具', '案例'):
+            r['note'] = (r['note'] + ' · ' if r['note'] else '') + '来源：' + s
+        r['source'] = '酷安实测帖'
+
+# 机型串清洗：无具体机型的描述统一为占位，避免污染品牌筛选
+PLACEHOLDER = re.compile(r'^(按内核版本匹配|多机型|全机型|适配机型|见工具|其他不保证|帖中称|应用内|esim|5-6 系内核|见 7\.1|主内核|[0-9]+\s*系基本|^6\.\d+\s*[；;])')
+for r in records:
+    if PLACEHOLDER.match(r['device']) or (not re.search(r'[A-Za-z\u4e00-\u9fa5]{2,}\d|[A-Za-z]{3,}', r['device']) and '多机型' in r['device']):
+        r['device'] = '多机型（按内核匹配，未列具体机型）'
 
 data_json = json.dumps(records, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 
@@ -407,10 +489,34 @@ function uniq(a){return a.filter(function(x,i){return x&&a.indexOf(x)===i})}
 function arr(v){return v instanceof Array?v:(v?[v]:[])}
 
 function splitDevices(s){
-  var raw=String(s||'').split(/\s*(?:\/|｜|\|)\s*/).map(function(x){return x.trim()}).filter(Boolean);
-  if(!raw.length)return [];
-  var m=raw[0].match(/^([A-Za-z]+|[\u4e00-\u9fa5]{1,3})\s/),pre=m?m[1]:'';
-  return raw.map(function(x,i){return (i===0||x.indexOf(' ')>=0||!pre||x.indexOf(pre)===0)?x:(pre+' '+x)});
+  var raw=String(s||''),parts=[],buf='',depth=0;
+  for(var i=0;i<raw.length;i++){
+    var c=raw.charAt(i);
+    if(c==='（'||c==='(')depth++;
+    if(c==='）'||c===')')depth=Math.max(0,depth-1);
+    if(depth===0&&(c==='/'||c==='｜'||c==='|'||c==='、'||c==='，'||c===',')){parts.push(buf);buf=''}
+    else buf+=c;
+  }
+  parts.push(buf);
+  var out=[];
+  parts.forEach(function(x){
+    var p=x.trim().replace(/[（(][^）)]*[）)]/g,'').replace(/^[\s·・]+|[\s·・]+$/g,'').trim();
+    if(!p||p.length>45)return;
+    if(/^(仅|支持|含)\s/.test(p))p=p.replace(/^(仅|支持|含)\s*/,'');
+    if(/^(Android|HyperOS|OriginOS|ColorOS|MagicOS|OS\s?\d|系统|内核|版本|尾号|按|含|多机型|部分|全系|上述|该|此|其|见|原帖|清单|资源|理论上|主内核|[0-9]+\s*系|6\.\d+\s*[；;])/i.test(p))return;
+    if(/^[A-Za-z]?[0-9]+([.\d]*)$/.test(p))return;
+    if(/\d+\.\d+\.\d+/.test(p)&&!/[A-Za-z\u4e00-\u9fa5]{3,}/.test(p))return;
+    if(p==='—'||p==='-'||p.length<3)return;
+    out.push(p);
+  });
+  if(!out.length)return [];
+  var m=out[0].match(/^([A-Za-z]+|[\u4e00-\u9fa5]{1,4})\s/),pre=m?m[1]:'';
+  var OWN_BRAND=/^(?:OPPO|vivo|iQOO|一加|红米|Redmi|小米|Xiaomi|真我|realme|三星|Galaxy|荣耀|联想|华硕|摩托罗拉|Pixel|魅族|Infinix|GT\s?\d|Neo\s?\d|Ace\s?\d|Reno\d|K\d{2,3}|Find\s|PK\w{4}|PL\w{4}|PD\d{4})/;
+  return out.map(function(x,i){
+    if(i===0||!pre||x.indexOf(pre)===0)return x;
+    if(OWN_BRAND.test(x)||x.indexOf(' ')>=0)return x;  // 自带品牌/型号特征，不继承前缀
+    return pre+' '+x;
+  });
 }
 var TOOL_ALIAS=[
   [/PD2338/,'DirtyFrag for PD2338'],
@@ -456,19 +562,48 @@ function splitTools(s){
   }).filter(Boolean);
 }
 var BRANDS=[
-  ['iQOO','iQOO'],['红米|Redmi','红米 / Redmi'],['小米|Xiaomi','小米'],
+  ['iQOO','iQOO'],['红米|Redmi|POCO|K\\d{2,3}|Note\\d+\\s*Pro','红米 / Redmi'],['小米|Xiaomi','小米'],
   ['一加|OnePlus|Ace\\s*\\d','一加'],
   ['Find\\s*[XNX]\\d|Reno\\d|OPPO|欧珀','OPPO'],
   ['realme|真我|Neo\\s*\\d|GT\\s*\\d','真我 / realme'],
   ['vivo|V\\d{4}|X\\d{2,3}[A-Za-z]?(?:\\s|$)','vivo'],
   ['三星|Samsung|Galaxy','三星'],['荣耀|Honor','荣耀'],['华为|HUAWEI','华为'],
-  ['Pixel|Google','Pixel'],['摩托罗拉|Motorola','摩托罗拉'],
-  ['联想|拯救者|Legion','联想'],['华硕|ROG','华硕'],['魅族','魅族'],['中兴|努比亚|nubia','中兴 / 努比亚'],
-  ['苹果|iPhone|iPad','苹果'],['手表|Watch','智能手表'],['平板|Pad','平板（未标品牌）']
+  ['Pixel|Google','Pixel'],['摩托罗拉|Motorola|Moto\\s|Razr','摩托罗拉'],
+  ['联想|拯救者|Legion','联想'],['华硕|ROG|Zenfone','华硕'],['魅族','魅族'],['中兴|努比亚|nubia|红魔','中兴 / 努比亚'],
+  ['Infinix','Infinix'],['nothing\\s*phone','Nothing'],['苹果|iPhone|iPad','苹果'],
+  ['手表|Watch','智能手表'],['平板|Pad','平板（未标品牌）']
 ];
 function brandOf(d){
+  /* 先匹配显式brand前缀（OPPO K12s 归 OPPO，Find GT7 归 OPPO），再匹配型号特征 */
+  var EXPLICIT=[
+    [/OPPO|欧珀|Find\s|Reno\d/i,'OPPO'],[/一加|OnePlus/i,'一加'],[/红米|Redmi/i,'红米 / Redmi'],
+    [/iQOO/i,'iQOO'],[/vivo/i,'vivo'],[/小米|Xiaomi/i,'小米'],[/真我|realme/i,'真我 / realme'],
+    [/三星|Samsung|Galaxy/i,'三星'],[/荣耀|Honor/i,'荣耀'],[/联想|拯救者|Legion/i,'联想'],
+    [/华硕|ROG|Zenfone/i,'华硕'],[/摩托罗拉|Motorola|Moto\s|Razr/i,'摩托罗拉'],
+    [/Pixel|Google/i,'Pixel'],[/魅族/i,'魅族'],[/中兴|努比亚|nubia|红魔/i,'中兴 / 努比亚'],
+    [/^(PD\d{4}|PK[A-Z]\d{3}|PL[A-Z]\d{3}|OPlus$|欧加系)/i,'vivo / iQOO 代号'],
+    [/^X200PM$/i,'vivo'],[/^Z\s?Fold/i,'三星'],[/^K15|^K90 Max|^K Pad/i,'OPPO / 一加']
+  ];
+  for(var i=0;i<EXPLICIT.length;i++){if(EXPLICIT[i][0].test(d))return EXPLICIT[i][1]}
   for(var i=0;i<BRANDS.length;i++){if(new RegExp(BRANDS[i][0],'i').test(d))return BRANDS[i][1]}
   return '其他 / 未标品牌';
+}
+/* 由记录上下文补全无前缀机型：Find X9 / X9 Pro → X9 Pro 归 OPPO；红米 K90 / K90 Pro Max 同理 */
+var CTX_RE=[
+  [/^Find\s*[XNX]\d/i,'OPPO'],[/^OPPO\s/,'OPPO'],[/^Reno\d/i,'OPPO'],
+  [/^红米\s|^Redmi\s/i,'红米 / Redmi'],[/^一加\s|^OnePlus\s/i,'一加'],
+  [/^iQOO\s/i,'iQOO'],[/^vivo\s/i,'vivo'],[/^真我\s|^realme\s/i,'真我 / realme'],
+  [/^Galaxy\s|^三星\s/i,'三星'],[/^小米\s|^Xiaomi\s/i,'小米']
+];
+function deviceBrand(d,i){
+  var b=brandOf(d);if(b!=='其他 / 未标品牌')return b;
+  var r=DATA[i]||{},raw=String(r.device||''),parts=raw.split(/\s*\/\s*/);
+  for(var j=parts.length-1;j>=0;j--){
+    var p=parts[j].replace(/[（(][^）)]*[）)]/g,'').trim();
+    if(norm(p)===norm(d))continue;
+    for(var k=0;k<CTX_RE.length;k++){if(CTX_RE[k][0].test(p))return CTX_RE[k][1]}
+  }
+  return b;
 }
 function brandRank(b){for(var i=0;i<BRANDS.length;i++){if(BRANDS[i][1]===b)return i}return BRANDS.length}
 
@@ -477,7 +612,7 @@ var DEV={};
 DATA.forEach(function(r,i){
   splitDevices(r.device).forEach(function(d){
     var k=norm(d)||'(未标机型)';
-    if(!DEV[k])DEV[k]={key:k,name:d,brand:brandOf(d),idx:[],kernels:[],kf:[],cves:[],tools:[],urls:[],sources:[],notes:[],kinds:[],models:[],systems:[]};
+    if(!DEV[k])DEV[k]={key:k,name:d,brand:deviceBrand(d,i),idx:[],kernels:[],kf:[],cves:[],tools:[],urls:[],sources:[],notes:[],kinds:[],models:[],systems:[]};
     var g=DEV[k];g.idx.push(i);
     String(r.kernel||'').split(/\s*\/\s*/).forEach(function(x){x=x.trim();if(x&&g.kernels.indexOf(x)<0)g.kernels.push(x)});
     arr(r.kf).forEach(function(x){if(g.kf.indexOf(x)<0)g.kf.push(x)});
@@ -583,7 +718,7 @@ function showTool(key){
   var g=TOOL[key];if(!g)return;
   $('#dtitle').textContent=g.name;
   var byBrand={};
-  g.devices.forEach(function(d){var b=brandOf(d);(byBrand[b]=byBrand[b]||[]).push(d)});
+  g.devices.forEach(function(d){var b=DEV[norm(d)]?DEV[norm(d)].brand:brandOf(d);(byBrand[b]=byBrand[b]||[]).push(d)});
   var chips=Object.keys(byBrand).sort(function(a,b){return brandRank(a)-brandRank(b)}).map(function(b){
     return '<div style="margin-bottom:8px"><b style="color:var(--brand);font-size:12px">'+esc(b)+'</b><br>'+
       byBrand[b].map(function(d){return '<span class="devchip" data-type="dev" data-key="'+esc(norm(d))+'">'+esc(d)+'</span>'}).join('')+'</div>';
@@ -617,7 +752,12 @@ function apply(){
   var terms=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   var src,rows;
   if(view==='device'){
-    src=DEVS;rows=DEVS.filter(function(g){return g.idx.some(function(i){return match(DATA[i],terms)})});
+    /* 机型视图按机型自身属性过滤品牌/机型，避免多机型记录把同记录的其他机型一起带出来 */
+    src=DEVS;rows=DEVS.filter(function(g){
+      if(fbrand.value&&g.brand!==fbrand.value)return false;
+      if(fdev.value&&norm(g.name)!==norm(fdev.value))return false;
+      return g.idx.some(function(i){return match(DATA[i],terms)});
+    });
   }else if(view==='tool'){
     src=TOOLS;rows=TOOLS.filter(function(g){return g.idx.some(function(i){return match(DATA[i],terms)})});
   }else{src=DATA;rows=DATA.filter(function(r){return match(r,terms)})}
@@ -636,7 +776,7 @@ function apply(){
     tb.innerHTML=out;
   }else if(view==='tool'){
     tb.innerHTML=rows.map(function(g){
-      var byBrand={};g.devices.forEach(function(d){var b=brandOf(d);(byBrand[b]=byBrand[b]||[]).push(d)});
+      var byBrand={};g.devices.forEach(function(d){var b=DEV[norm(d)]?DEV[norm(d)].brand:brandOf(d);(byBrand[b]=byBrand[b]||[]).push(d)});
       var prev='<div style="max-height:150px;overflow:auto">'+Object.keys(byBrand).sort(function(a,b){return brandRank(a)-brandRank(b)}).map(function(b){
         return '<div style="margin-bottom:4px"><b style="color:var(--brand);font-size:11px">'+esc(b)+'（'+byBrand[b].length+'）</b><br>'+
           byBrand[b].map(function(d){return '<span class="devchip" data-type="dev" data-key="'+esc(norm(d))+'">'+esc(d)+'</span>'}).join('')+'</div>';
