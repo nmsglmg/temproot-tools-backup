@@ -543,7 +543,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 <div class="stats">
   <div class="stat"><b id="sDev">—</b>机型</div><div class="stat"><b id="sTool">—</b>工具</div><div class="stat"><b id="sRec">—</b>条记录</div><div class="stat"><b id="sCve">—</b>个 CVE</div><div class="stat"><b id="sLink">—</b>条带链接</div>
 </div>
-<div class="notice">📌 <b>来源说明</b>：本表整理自酷安公开动态。标注「<b>原帖无公开直链</b>」的工具，原作者只在 <b>QQ 群 / 评论区 / 私信</b> 分发，本站链接为社区备份包，<b>并非作者官方发布</b>。下载请自行核验安全性与版本匹配，风险自负；版权归各原作者所有，若有不妥还请原作者莫怪、联系删除。机型图片来自 Wikimedia Commons / Openverse 等开放图源，版权归各摄影者，图源见卡片角标与详情；未找到合适真机图的机型显示占位图。原帖均在酷安话题 <b>#临时root免解BL锁#</b> 下可搜到。</div>
+<div class="notice">📌 <b>来源说明</b>：本表整理自酷安公开动态。标注「<b>原帖无公开直链</b>」的工具，原作者只在 <b>QQ 群 / 评论区 / 私信</b> 分发，本站链接为社区备份包，<b>并非作者官方发布</b>。下载请自行核验安全性与版本匹配，风险自负；版权归各原作者所有，若有不妥还请原作者莫怪、联系删除。机型图片来自 Wikimedia Commons / Openverse 等开放图源，以及中关村在线（ZOL）产品资料页；「图源 ZOL」的图片版权归厂商/中关村在线所有，仅作机型识别参考，如涉侵权请联系删除。其余图片版权归各摄影者，图源见卡片角标与详情；未找到合适真机图的机型显示占位图。原帖均在酷安话题 <b>#临时root免解BL锁#</b> 下可搜到。</div>
 <div class="toolbar"><div class="controls">
 <button type="button" class="vbtn on" data-v="device">机型卡片</button>
 <button type="button" class="vbtn" data-v="tool">按工具</button>

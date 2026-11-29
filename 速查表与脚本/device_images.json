@@ -158,5 +158,199 @@
    "^infinixgt30",
    "^infinixgt30pro"
   ]
+ },
+ "asus_zenfone_12": {
+  "file": "asus_zenfone_12.png",
+  "title": "Zenfone 12 Ultra",
+  "page": "https://commons.wikimedia.org/wiki/File:Zenfone_12_Ultra.png",
+  "license": "CC0",
+  "author": "华硕官方渲染图（CC0）",
+  "source": "Commons(维基条目主图)",
+  "aliases": [
+   "^华硕zenfone12",
+   "^asuszenfone12",
+   "^zenfone12"
+  ]
+ },
+ "oneplus_12": {
+  "file": "oneplus_12.jpg",
+  "title": "一加12",
+  "page": "https://detail.zol.com.cn/cell_phone/index1508912.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^一加12$",
+   "^oneplus12$"
+  ]
+ },
+ "oneplus_ace_6": {
+  "file": "oneplus_ace_6.jpg",
+  "title": "一加Ace 6",
+  "page": "https://detail.zol.com.cn/cell_phone/index2145480.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^一加ace6",
+   "^oneplusace6",
+   "^ace6"
+  ]
+ },
+ "oneplus_ace_5_pro": {
+  "file": "oneplus_ace_5_pro.jpg",
+  "title": "一加Ace 5 Pro",
+  "page": "https://detail.zol.com.cn/cell_phone/index2115776.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^一加ace5pro",
+   "^oneplusace5pro"
+  ]
+ },
+ "oneplus_ace_3_pro": {
+  "file": "oneplus_ace_3_pro.jpg",
+  "title": "一加Ace 3 Pro",
+  "page": "https://detail.zol.com.cn/cell_phone/index2030190.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^一加ace3pro",
+   "^oneplusace3pro"
+  ]
+ },
+ "oppo_find_x8_ultra": {
+  "file": "oppo_find_x8_ultra.jpg",
+  "title": "OPPO Find X8 Ultra",
+  "page": "https://detail.zol.com.cn/cell_phone/index2117401.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^oppofindx8ultra",
+   "^findx8ultra"
+  ]
+ },
+ "oppo_find_n6": {
+  "file": "oppo_find_n6.jpg",
+  "title": "OPPO Find N6",
+  "page": "https://detail.zol.com.cn/cell_phone/index2158778.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^oppofindn6",
+   "^findn6"
+  ]
+ },
+ "realme_gt7_pro": {
+  "file": "realme_gt7_pro.jpg",
+  "title": "真我GT7 Pro",
+  "page": "https://detail.zol.com.cn/cell_phone/index2102663.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^realmegt7pro",
+   "^真我gt7pro"
+  ]
+ },
+ "realme_gt6": {
+  "file": "realme_gt6.jpg",
+  "title": "真我GT6",
+  "page": "https://detail.zol.com.cn/cell_phone/index2030596.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^realmegt6$",
+   "^真我gt6$"
+  ]
+ },
+ "realme_gt5_pro": {
+  "file": "realme_gt5_pro.jpg",
+  "title": "真我GT5 Pro",
+  "page": "https://detail.zol.com.cn/cell_phone/index1935239.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^realmegt5pro",
+   "^真我gt5pro"
+  ]
+ },
+ "realme_neo7": {
+  "file": "realme_neo7.jpg",
+  "title": "真我Neo7",
+  "page": "https://detail.zol.com.cn/cell_phone/index2116147.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^realmeneo7",
+   "^真我neo7"
+  ]
+ },
+ "iqoo_13": {
+  "file": "iqoo_13.jpg",
+  "title": "iQOO 13",
+  "page": "https://detail.zol.com.cn/cell_phone/index1959969.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^iqoo13$"
+  ]
+ },
+ "iqoo_neo8": {
+  "file": "iqoo_neo8.jpg",
+  "title": "iQOO Neo8",
+  "page": "https://detail.zol.com.cn/cell_phone/index1460901.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^iqooneo8$",
+   "^iqooneo8v2301a$"
+  ]
+ },
+ "vivo_x_fold3_pro": {
+  "file": "vivo_x_fold3_pro.jpg",
+  "title": "vivo X Fold3 Pro",
+  "page": "https://detail.zol.com.cn/cell_phone/index1992906.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^vivoxfold3pro",
+   "^xfold3pro"
+  ]
+ },
+ "redmi_k70": {
+  "file": "redmi_k70.jpg",
+  "title": "Redmi K70",
+  "page": "https://detail.zol.com.cn/cell_phone/index1610863.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^redmik70$",
+   "^红米k70$"
+  ]
+ },
+ "moto_razr_60_ultra": {
+  "file": "moto_razr_60_ultra.jpg",
+  "title": "moto razr 60 Ultra",
+  "page": "https://detail.zol.com.cn/cell_phone/index2127502.shtml",
+  "license": "版权归厂商/中关村在线所有",
+  "author": "厂商官方产品图（中关村在线收录）",
+  "source": "ZOL",
+  "aliases": [
+   "^motorolarazr60ultra",
+   "^motorazr60ultra",
+   "^razr60ultra"
+  ]
  }
 }
