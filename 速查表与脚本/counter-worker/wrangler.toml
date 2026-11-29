@@ -1,0 +1,7 @@
+name = "temproot-counter"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[[kv_namespaces]]
+binding = "COUNT"
+id = "4b7190c644794a539fb7c6fb45e0d48c"

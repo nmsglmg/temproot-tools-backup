@@ -34,6 +34,16 @@ button.icon{min-width:38px;padding:9px 10px}
 .count b{color:var(--accent)}
 .notice{background:rgba(255,158,122,.08);border:1px solid rgba(255,158,122,.28);border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:12.5px;color:var(--warn);line-height:1.7}
 .notice b{color:var(--cve)}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
+.about-col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.about-col h3{margin:0 0 8px;font-size:14px;color:var(--accent)}
+.about-col p{margin:0;font-size:12.5px;color:var(--dim);line-height:1.8}
+.about-col ul{margin:0;padding-left:18px;font-size:12.5px;color:var(--dim);line-height:1.9}
+.about-col ul b{color:var(--fg);font-weight:600}
+.footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.footer b{color:var(--accent)}
+.footer a{color:var(--dim)}
+#hits{white-space:nowrap}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:13px}
 .devcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:.18s;box-shadow:var(--shadow);content-visibility:auto;contain-intrinsic-size:268px 240px}
 .devcard:hover{transform:translateY(-3px);border-color:var(--line2);box-shadow:0 20px 44px rgba(0,0,0,.3)}
@@ -109,6 +119,16 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   <div class="stat"><b id="sDev">—</b>机型</div><div class="stat"><b id="sTool">—</b>工具</div><div class="stat"><b id="sRec">—</b>条记录</div><div class="stat"><b id="sCve">—</b>个 CVE</div><div class="stat"><b id="sLink">—</b>条带链接</div>
 </div>
 <div class="notice">📌 <b>来源说明</b>：本表整理自酷安公开动态。标注「<b>原帖无公开直链</b>」的工具，原作者只在 <b>QQ 群 / 评论区 / 私信</b> 分发，本站链接为社区备份包，<b>并非作者官方发布</b>。下载请自行核验安全性与版本匹配，风险自负；版权归各原作者所有，若有不妥还请原作者莫怪、联系删除。机型图片来自 Wikimedia Commons / Openverse 等开放图源，以及中关村在线（ZOL）产品资料页；「图源 ZOL」的图片版权归厂商/中关村在线所有，仅作机型识别参考，如涉侵权请联系删除。其余图片版权归各摄影者，图源见卡片角标与详情；未找到合适真机图的机型显示占位图。原帖均在酷安话题 <b>#临时root免解BL锁#</b> 下可搜到。</div>
+<div class="about">
+<div class="about-col"><h3>🎯 为什么做这个站</h3><p>临时 root 的玩法散落在酷安话题的几百条帖子里：机型、内核版本、漏洞编号、工具、下载链接混在评论区各楼层。想确认「我的机型有没有解」，往往要翻几十层楼、拼凑好几个帖子，还要自己判断内核版本对不对。本站把这些碎片信息汇总成一张可搜索、可筛选的表，并跟随话题持续更新。</p></div>
+<div class="about-col"><h3>🧰 能帮你做什么</h3><ul>
+<li><b>30 秒定位</b>：搜索你的机型或内核版本号，直接看有没有可用的漏洞和工具</li>
+<li><b>一键筛选</b>：按厂家 / 机型 / 内核 / CVE / 来源过滤，点工具反查全部支持机型，点机型看可用方案</li>
+<li><b>直达下载</b>：每条记录附下载链接；无公开直链的工具已标注获取渠道（QQ 群 / 评论区）</li>
+<li><b>真机识别</b>：30 款热门机型带真机图，避免型号混淆（K70 和 K70 至尊版可不是一回事）</li>
+<li><b>持续更新</b>：数据来自酷安话题公开动态，新工具新机型定期跟进</li>
+</ul></div>
+</div>
 <div class="toolbar"><div class="controls">
 <button type="button" class="vbtn on" data-v="device">机型卡片</button>
 <button type="button" class="vbtn" data-v="tool">按工具</button>
@@ -130,6 +150,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 <div id="cards" class="cards"></div>
 <div class="tw" id="tableWrap"><table><thead id="thead"></thead><tbody id="tb"></tbody></table></div>
 <div class="empty" id="empty" style="display:none">没有匹配的记录，换个关键词试试。</div>
+<div class="footer">
+<span>本站是酷安话题 <a href="https://www.coolapk.com" target="_blank" rel="noopener">#临时root免解BL锁#</a> 的社区整理项目</span>
+<span>数据随话题动态更新 · 欢迎评论区补充</span>
+<span id="hits">👁 访问 <b>…</b> 次</span>
+</div>
 </div>
 <div class="mask" id="mask"></div>
 <aside class="drawer" id="drawer"><div class="dhead"><h2 id="dtitle"></h2><button class="close" id="dclose" type="button">×</button></div><div class="dbody" id="dbody"></div></aside>
@@ -509,4 +534,13 @@ $('#compact').addEventListener('click',function(){compact=!compact;apply()});
 try{if(localStorage.getItem('temproot-theme')==='light')document.body.classList.add('light')}catch(e){}
 $('#theme').addEventListener('click',function(){document.body.classList.toggle('light');try{localStorage.setItem('temproot-theme',document.body.classList.contains('light')?'light':'dark')}catch(e){}});
 apply();
+
+/* 访问计数：Cloudflare Worker + KV，失败静默不打扰 */
+(function(){
+  var el=$('#hits');if(!el)return;
+  try{fetch('https://temproot-counter.903241935.workers.dev/hit',{cache:'no-store'})
+    .then(function(r){return r.json()})
+    .then(function(d){if(d&&d.count>=0)el.innerHTML='👁 访问 <b>'+d.count+'</b> 次'})
+    .catch(function(){el.innerHTML=''})}catch(e){}
+})();
 </script></body></html>
