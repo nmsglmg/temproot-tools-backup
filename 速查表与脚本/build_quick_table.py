@@ -453,6 +453,8 @@ h1{font-size:23px;margin:0;letter-spacing:.4px;line-height:1.25}
 .stats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px 13px;font-size:11.5px;color:var(--dim);backdrop-filter:blur(8px)}
 .stat b{color:var(--fg);font-size:15px;margin-right:5px}
+.stat-hit{border-color:rgba(122,183,255,.38);color:var(--accent)}
+.stat-hit b{color:var(--accent)}
 .toolbar{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);margin-bottom:14px;backdrop-filter:blur(12px)}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #q{flex:2 1 360px;min-width:260px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--fg);padding:11px 14px;font-size:14px;outline:none}
@@ -551,7 +553,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   <div class="brandtxt"><div class="eyebrow">Temp Root Index</div><h1>临时 root 机型 · 内核 · 工具速查表</h1><div class="sub">点机型看漏洞 / 内核 / 工具，点工具看全部机型；支持厂家、内核、CVE、来源联动筛选。按 <kbd>/</kbd> 聚焦搜索。</div></div>
 </div>
 <div class="stats">
-  <div class="stat"><b id="sDev">—</b>机型</div><div class="stat"><b id="sTool">—</b>工具</div><div class="stat"><b id="sRec">—</b>条记录</div><div class="stat"><b id="sCve">—</b>个 CVE</div><div class="stat"><b id="sLink">—</b>条带链接</div>
+  <div class="stat"><b id="sDev">—</b>机型</div><div class="stat"><b id="sTool">—</b>工具</div><div class="stat"><b id="sRec">—</b>条记录</div><div class="stat"><b id="sCve">—</b>个 CVE</div><div class="stat"><b id="sLink">—</b>条带链接</div><div class="stat stat-hit" id="statHit" style="display:none">👁 <b id="sHits">—</b>次访问</div>
 </div>
 <div class="notice">📌 <b>来源说明</b>：本表整理自酷安公开动态。标注「<b>原帖无公开直链</b>」的工具，原作者只在 <b>QQ 群 / 评论区 / 私信</b> 分发，本站链接为社区备份包，<b>并非作者官方发布</b>。下载请自行核验安全性与版本匹配，风险自负；版权归各原作者所有，若有不妥还请原作者莫怪、联系删除。机型图片来自 Wikimedia Commons / Openverse 等开放图源，以及中关村在线（ZOL）产品资料页；「图源 ZOL」的图片版权归厂商/中关村在线所有，仅作机型识别参考，如涉侵权请联系删除。其余图片版权归各摄影者，图源见卡片角标与详情；未找到合适真机图的机型显示占位图。原帖均在酷安话题 <b>#临时root免解BL锁#</b> 下可搜到。</div>
 <div class="about">
@@ -970,13 +972,17 @@ try{if(localStorage.getItem('temproot-theme')==='light')document.body.classList.
 $('#theme').addEventListener('click',function(){document.body.classList.toggle('light');try{localStorage.setItem('temproot-theme',document.body.classList.contains('light')?'light':'dark')}catch(e){}});
 apply();
 
-/* 访问计数：Cloudflare Worker + KV，失败静默不打扰 */
+/* 访问计数：Cloudflare Worker + KV，顶部统计条 + 页脚同步显示，失败静默不打扰 */
 (function(){
-  var el=$('#hits');if(!el)return;
   try{fetch('https://temproot-counter.903241935.workers.dev/hit',{cache:'no-store'})
     .then(function(r){return r.json()})
-    .then(function(d){if(d&&d.count>=0)el.innerHTML='👁 访问 <b>'+d.count+'</b> 次'})
-    .catch(function(){el.innerHTML=''})}catch(e){}
+    .then(function(d){
+      if(!(d&&d.count>=0))return;
+      var n=d.count;
+      var bar=$('#statHit'),sb=$('#sHits');
+      if(bar&&sb){bar.style.display='';sb.textContent=n.toLocaleString('en-US')}
+      var foot=$('#hits');if(foot)foot.innerHTML='👁 访问 <b>'+n.toLocaleString('en-US')+'</b> 次';
+    }).catch(function(){})}catch(e){}
 })();
 </script></body></html>'''
 
