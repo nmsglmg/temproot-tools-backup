@@ -272,7 +272,7 @@ function splitTools(s){
   }).filter(Boolean);
 }
 var BRANDS=[
-  ['iQOO','iQOO'],['红米|Redmi|POCO|K\\d{2,3}|Note\\d+\\s*Pro','红米 / Redmi'],['小米|Xiaomi','小米'],
+  ['iQOO','iQOO'],['红米|Redmi|POCO|K(?!15)\\d{2,3}|K\\s?Pad|Note\\d+\\s*Pro','红米 / Redmi'],['小米|Xiaomi','小米'],
   ['一加|OnePlus|Ace\\s*\\d','一加'],
   ['Find\\s*[XNX]\\d|Reno\\d|OPPO|欧珀','OPPO'],
   ['realme|真我|Neo\\s*\\d|GT\\s*\\d','真我 / realme'],
@@ -292,7 +292,7 @@ function brandOf(d){
     [/华硕|ROG|Zenfone/i,'华硕'],[/摩托罗拉|Motorola|Moto\s|Razr/i,'摩托罗拉'],
     [/Pixel|Google/i,'Pixel'],[/魅族/i,'魅族'],[/中兴|努比亚|nubia|红魔/i,'中兴 / 努比亚'],
     [/^(PD\d{4}|PK[A-Z]\d{3}|PL[A-Z]\d{3}|OPlus$|欧加系)/i,'vivo / iQOO 代号'],
-    [/^X200PM$/i,'vivo'],[/^Z\s?Fold/i,'三星'],[/^K15|^K90 Max|^K Pad/i,'OPPO / 一加']
+    [/^X200PM$/i,'vivo'],[/^Z\s?Fold/i,'三星'],[/^K15/i,'OPPO']
   ];
   for(var i=0;i<EXPLICIT.length;i++){if(EXPLICIT[i][0].test(d))return EXPLICIT[i][1]}
   for(var i=0;i<BRANDS.length;i++){if(new RegExp(BRANDS[i][0],'i').test(d))return BRANDS[i][1]}
