@@ -35,6 +35,9 @@ WATCH_FILE = os.path.join(OUT, 'watch_authors.json')
 watch = json.load(open(WATCH_FILE, encoding='utf-8')) if os.path.exists(WATCH_FILE) else {}
 WATCH_NAMES = [n for n in watch.get('names', []) if n not in watch.get('excluded', [])]
 EXCLUDED = watch.get('excluded', [])
+# 作者 -> UID 映射（有 UID 直接拉动态，避免同名账号误拉）
+watch_authors = watch.get('authors', {})
+WATCH_UIDS = {n: str(v.get('uid') or '') for n, v in watch_authors.items() if v.get('uid')}
 
 NOISE = ['有偿', '接单', '私信我', '私我', '便宜教', '包退', '小黄鱼', '闲鱼', 'QQ群', '微信群',
          '求教', '求大佬', '怎么临时root', '怎么弄', '求助', '不会弄', '谁能帮', '有大佬能帮',
@@ -127,27 +130,35 @@ def main():
 
     # 关注作者定向补搜：用作者名作为关键词，抓可能被通用词漏掉的动态
     if WATCH_NAMES:
-        print('关注作者定向补搜 (%d 位)...' % len(WATCH_NAMES))
+        print('关注作者定向补搜 (%d 位，其中 %d 位有 UID)...' % (len(WATCH_NAMES), len(WATCH_UIDS)))
         for name in WATCH_NAMES:
-            d = get('/v1/search?q=%s&type=user&page=1' % urllib.parse.quote(name))
-            uid = None
-            if d and d.get('code') == 200 and d.get('data'):
-                u = d['data'][0]
-                uid = str(u.get('uid') or u.get('id') or '')
-            if uid:
-                ud = get('/v1/user/%s/feeds?page=1' % uid)
-                if ud and ud.get('code') == 200 and ud.get('data'):
-                    added = 0
-                    for x in ud['data']:
-                        dt = int(x.get('dateline') or 0)
-                        fid = str(x.get('id') or x.get('entityId'))
-                        if dt >= cutoff and fid and fid not in feeds:
-                            x['_kw'] = '关注:' + name
-                            feeds[fid] = x
-                            added += 1
-                    if added:
-                        print('  %-16s 补 %d 条' % (name, added))
-            time.sleep(0.9)
+            uid = WATCH_UIDS.get(name, '')
+            if not uid:
+                # 无 UID：搜用户并做精确名校验，防止同名误拉
+                d = get('/v1/search?q=%s&type=user&page=1' % urllib.parse.quote(name))
+                data = (d or {}).get('data') or []
+                exact = [u for u in data if str(u.get('username') or '').lower() == name.lower()
+                         or str(u.get('displayUsername') or '') == name]
+                if not exact:
+                    if data:
+                        print('  %-16s 跳过（无精确匹配，首位=%s）' % (name, data[0].get('username')))
+                    continue
+                uid = str(exact[0].get('uid') or exact[0].get('entityId') or '')
+            if not uid:
+                continue
+            ud = get('/v1/user/%s/feeds?page=1' % uid)
+            if ud and ud.get('code') == 200 and ud.get('data'):
+                added = 0
+                for x in ud['data']:
+                    dt = int(x.get('dateline') or 0)
+                    fid = str(x.get('id') or x.get('entityId'))
+                    if dt >= cutoff and fid and fid not in feeds:
+                        x['_kw'] = '关注:' + name
+                        feeds[fid] = x
+                        added += 1
+                if added:
+                    print('  %-16s 补 %d 条' % (name, added))
+            time.sleep(0.6)
 
     print('去重后时间窗内动态:', len(feeds))
 

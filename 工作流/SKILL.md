@@ -46,6 +46,16 @@ description: 酷安临时root数据 -> 核验 -> 速查表 -> Cloudflare Pages �
 
 注意：Agent Bridge 的 `/v1/health`、`/v1/search`、`/v1/user/{uid}/feeds` 等端点里**没有** following 端点（试探均 404）；accounts.json 里虽有 cookie/token，但酷安官方 v6 API 有 X-Sign 签名，直接调返回 403。所以从客户端界面读是最可靠路径。
 
+### 工具作者名单（重要）
+
+`watch_authors.json` 现在含两类作者，都重点监控：
+1. `origin=我的关注`：从客户端「我的关注」读到的 10 位（真实关注列表）。
+2. `origin=工具作者`：从 `酷安临时root案例与工具汇总.md` 提取的速查表工具作者/发布者，逐个用 `/v1/search?q=名字&type=user` 解析精确 UID 后加入（2026-11-29，31 位）。注意酷安显示名可能与文档署名不同：如 EternalDash = 恒定破折号；海鸥、戴玛山h、东风风光你就 搜不到精确账号，暂未加入。已排除转载者（颜川爱搞机Y/东还帝皇/by苏烈/辉君酱/心疼的资源）、骗子（爱玩机的大峰）、求助与负面反馈者。
+
+`authors` 对象存每位作者的 `{uid, origin}`；wf_scan.py 优先用 UID 直拉 `/v1/user/{uid}/feeds`，无 UID 才回退名字搜索且做精确匹配校验（防止「海鸥」搜到「海鸥_」等同名号误拉）。
+
+用户说「工具作者加 XXX」时：搜索解析 UID → 写入 `names` + `authors`；转载/骗子/纯反馈者不加。
+
 ### 第 1 步：采集（wf_scan.py）
 
 ```bash
