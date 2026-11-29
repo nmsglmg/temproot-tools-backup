@@ -295,6 +295,10 @@ def main():
             print('ERR ', query, type(e).__name__, e)
         time.sleep(1.5)
     json.dump(index, open(OUT_JSON, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    used = {v.get('file') for v in index.values() if v.get('file')}
+    for fn in os.listdir(PHOTO_DIR):
+        if fn not in used:
+            os.remove(os.path.join(PHOTO_DIR, fn))
     print('DONE ok=%d miss=%d skipped=%d' % (ok, len(miss), skipped))
     print('MISS_LIST', ' | '.join(miss))
 
