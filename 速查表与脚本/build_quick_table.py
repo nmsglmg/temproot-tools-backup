@@ -1,0 +1,669 @@
+#!/usr/bin/env python3
+"""从汇总 HTML 抽取记录，生成「按厂家/机型 + 按工具」联动速查页。"""
+import re, json, os, zipfile
+from bs4 import BeautifulSoup
+
+D = 'C:/Users/Administrator/WorkBuddy/2026-11-26-19-16-29/'
+SRC = D + '酷安临时root案例与工具汇总.html'
+OUT = D + '临时root机型工具速查表.html'
+
+soup = BeautifulSoup(open(SRC, encoding='utf-8').read(), 'html.parser')
+records = []
+KRE = re.compile(r'(?<![\d.])(4\.14|4\.19|5\.4|5\.10|5\.15|6\.1|6\.6|6\.7|6\.12|6\.18)(?=\.|\b)')
+CRE = re.compile(r'CVE-2026-\d+')
+
+
+def txt(node):
+    if node is None:
+        return ''
+    return re.sub(r'\s+', ' ', node.get_text(' ', strip=True)).replace('\xa0', ' ').strip()
+
+
+def links_from_text(s):
+    return list(dict.fromkeys(re.findall(r'https?://[^\s<>"\']+', s or '')))
+
+
+def links(node):
+    if node is None:
+        return []
+    out = []
+    for a in node.find_all('a', href=True):
+        u = a['href'].strip()
+        if u.startswith('http') and u not in out:
+            out.append(u)
+    for u in links_from_text(txt(node)):
+        if u not in out:
+            out.append(u)
+    return out
+
+
+def kernels(s):
+    return sorted(set(KRE.findall(s or '')))
+
+
+TOOL_CVE = [
+    (r'GhostLock|LSPrivilege|KSuRoot|RootMyVivo', 'CVE-2026-43499'),
+    (r'手雷|DFRoot|DirtyFrag(?!X)', 'CVE-2026-43284'),
+    (r'TimerRoot|GhostKey', 'CVE-2026-98260'),
+    (r'99491|lhasa31|uhidroot', 'CVE-2026-99491'),
+    (r'ExtractKit|53316', 'CVE-2026-53316'),
+]
+
+
+def add(device='', model='', system='', kernel='', tool='', cve='', link='', note='', source='', kind='适配', sec=None):
+    kernel = re.sub(r'\s+', ' ', kernel or '').strip(' `')
+    if hasattr(link, 'find_all'):
+        urls, link = links(link), txt(link)
+    else:
+        link = re.sub(r'\s+', ' ', link or '').strip(' `')
+        urls = links_from_text(link)
+    blob = ' '.join([device, model, system, kernel, tool, cve, link, note, source])
+    found = set(CRE.findall(blob))
+    for pat, cv in TOOL_CVE:
+        if re.search(pat, str(tool or ''), re.I):
+            found.add(cv)
+    kind = {'明确不支持': '负面', '负面记录': '负面', '工具缺口': '待适配',
+            '求工具': '待适配', '求确认': '待适配',
+            '求完整 profile 或带 BTF 固件': '待适配'}.get(kind, kind)
+    rec = {
+        'device': txt(device) if hasattr(device, 'get_text') else str(device or ''),
+        'model': str(model or ''), 'system': str(system or ''),
+        'kernel': str(kernel or ''), 'kf': kernels(str(kernel or '')),
+        'tool': str(tool or ''), 'cve': sorted(found),
+        'link': str(link or ''), 'urls': urls,
+        'note': str(note or ''), 'source': str(source or ''), 'kind': kind,
+    }
+    if any([rec['device'], rec['kernel'], rec['tool']]):
+        records.append(rec)
+
+
+def rows_of(table):
+    return [[td for td in tr.find_all(['td', 'th'])] for tr in table.find_all('tr')]
+
+
+# 手雷提权（工具 4 / sec-7）的下载页：所有 DirtyFrag v1.17 适配行共用
+def section_links(sid):
+    sec = soup.find('section', id=sid)
+    return [a['href'] for a in sec.find_all('a', href=True) if a['href'].startswith('http')] if sec else []
+
+
+DF_LINKS = section_links('sec-7')
+
+
+def section_devices(sec):
+    """从工具章节的「适配机型 / 已知实测机型 / 适配对象」条目里抽机型名。"""
+    out = []
+    for li in sec.find_all('li'):
+        strong = li.find('strong')
+        if not strong:
+            continue
+        label = txt(strong)
+        if not re.search(r'适配机型|已知实测机型|支持机型|适配对象', label):
+            continue
+        content = txt(li)
+        content = re.sub(r'^' + re.escape(label) + r'\s*[:：]\s*', '', content)
+        for part in re.split(r'\s*[\/｜|、，,；;]\s*', content):
+            p = re.sub(r'[（(][^）)]*[）)]', '', part).strip(' 。；;：:、')
+            p = re.sub(r'^(仅|支持|含)', '', p)
+            p = re.sub(r'(已验证|测试通过|可用)$', '', p).strip()
+            if not p or len(p) > 45:
+                continue
+            bad = ['HyperOS', '联发科', '部分', '原版', '系统', '架构', 'Android', 'KMI',
+                   '管理器', '内核', '版本', '全系', '全机型', '配套', '非单一', '设备表',
+                   '项目', '清单', '文档', '.md', 'arm64', 'UAPI', 'boot', '步骤', '作者',
+                   '教程', '下载', '链接', '说明', '配置', '脚本', '签名', '尾号', '补丁',
+                   '数字', '支持', '下载页', '管理器', '环境']
+            if any(w.lower() in p.lower() for w in bad):
+                continue
+            if re.fullmatch(r'(vivo|OPPO|iQOO|小米|一加|三星|荣耀|Pixel|红米|真我|realme|谷歌|华为)', p, re.I):
+                continue
+            if len(p) < 4 and not re.search(r'\d', p):
+                continue
+            if p not in out:
+                out.append(p)
+    return out
+
+for table in soup.find_all('table'):
+    sec = table.find_parent('section')
+    rows = rows_of(table)
+    if not rows:
+        continue
+    head = [txt(x) for x in rows[0]]
+    data = rows[1:]
+
+    def cell(r, name, default=''):
+        for i, h in enumerate(head):
+            if name in h:
+                return txt(r[i]) if i < len(r) else default
+        return default
+
+    def cellhtml(r, name):
+        for i, h in enumerate(head):
+            if name in h:
+                return r[i] if i < len(r) else None
+        return None
+
+    if head[:3] == ['内核族', '内核串', '适配机型']:
+        for r in data:
+            status = cell(r, '状态')
+            add(device=cell(r, '适配机型'), kernel=cell(r, '内核串'),
+                tool='手雷 / DFRoot（DirtyFrag v1.17）', cve='CVE-2026-43284',
+                link=' '.join(DF_LINKS), note=status + ' · 下载页见工具 4',
+                source='忍者_神龟', kind='适配', sec=sec)
+    elif head[:3] == ['内核', '构建尾号', '适配机型']:
+        for r in data:
+            add(device=cell(r, '适配机型'), kernel=cell(r, '内核') + '（尾号 ' + cell(r, '构建尾号') + '）',
+                tool='AAA-临时ROOT', note='按内核尾号精确匹配', source='忍者_神龟', kind='适配', sec=sec)
+    elif head[:2] == ['机型 / 设备', '可用工具']:
+        for r in data:
+            add(device=cell(r, '机型'), tool=cell(r, '可用工具'), kernel=cell(r, '内核'),
+                link=cellhtml(r, '下载'), kind='适配', sec=sec)
+    elif '工具/案例' in head:
+        for r in data:
+            add(device=cell(r, '手机型号'), tool=cell(r, '工具'), kernel=cell(r, '版本/内核'),
+                cve=cell(r, '漏洞'), link=cellhtml(r, '下载'), note='动态ID ' + cell(r, '动态ID'), kind='案例', sec=sec)
+    elif head[:2] == ['工具', '适配对象']:
+        for r in data:
+            add(device=cell(r, '适配对象'), tool=cell(r, '工具'), cve=cell(r, '漏洞'),
+                note=cell(r, '要点'), source=cell(r, '获取') or cell(r, '作者'), kind='工具', sec=sec)
+    elif head[:2] == ['工具', '机型']:
+        for r in data:
+            add(device=cell(r, '机型'), model=cell(r, '型号'), system=cell(r, '系统'),
+                kernel=cell(r, '内核'), tool=cell(r, '工具'), note=cell(r, '验证状态'),
+                source=cell(r, '来源作者'), kind='适配', sec=sec)
+    elif head[:2] == ['机型', '内核/版本备注']:
+        for r in data:
+            add(device=cell(r, '机型'), kernel=cell(r, '内核'), tool='11月28日新增机型清单',
+                note=cell(r, '内核/版本备注'), source='颜川爱搞机Y', kind='宣称', sec=sec)
+    elif head[:2] == ['所需工具/文件', '机型']:
+        for r in data:
+            add(device=cell(r, '机型'), model=cell(r, '型号'), system=cell(r, '系统'),
+                kernel=cell(r, '内核'), tool=cell(r, '所需工具'), note=cell(r, '备注'),
+                source=cell(r, '作者'), kind='待适配', sec=sec)
+    elif head[:2] == ['工具 / 链路', '漏洞 / 链路']:
+        for r in data:
+            add(device=cell(r, '适配对象'), tool=cell(r, '工具'), cve=cell(r, '漏洞'),
+                note=cell(r, '要点'), link=cellhtml(r, '下载'), source=cell(r, '来源'), kind='工具', sec=sec)
+    elif head[:2] == ['机型', '型号 / 系统'] or (head and head[0] == '机型' and '内核（uname -r）' in head):
+        for r in data:
+            add(device=cell(r, '机型'), model=cell(r, '型号'), system=cell(r, '系统'),
+                kernel=cell(r, '内核'), tool=cell(r, '工具'), note=cell(r, '结果'),
+                link=cellhtml(r, '下载'), source=cell(r, '来源'), kind='适配', sec=sec)
+    elif head[:2] == ['模式', '机制']:
+        for r in data:
+            add(device=cell(r, '机型范围'), kernel=cell(r, '内核'), tool='Help Root v1.6.33 · ' + cell(r, '模式'),
+                note=cell(r, '注意'), link='https://api.xionggaoai.online/r/k01-40?c=ca', kind='工具', sec=sec)
+    elif head[:2] == ['机型 / 来源', '型号']:
+        for r in data:
+            add(device=cell(r, '机型'), model=cell(r, '型号'), kernel=cell(r, '内核'),
+                note=cell(r, '现象'), source=cell(r, '来源'), kind=cell(r, '状态') or '负面', sec=sec)
+    elif head[:2] == ['实现', '仓库 / 下载']:
+        for r in data:
+            add(device=cell(r, '机型'), kernel=cell(r, '内核'), tool=cell(r, '实现'),
+                link=cellhtml(r, '仓库'), cve='CVE-2026-99491', kind='工具', sec=sec)
+
+# 工具章节里的真实链接
+for sec in soup.find_all('section', id=re.compile(r'^sec-\d+$')):
+    sid = int(sec.get('id').split('-')[1])
+    if not (4 <= sid <= 35):
+        continue
+    head = sec.find(['h2', 'h3'])
+    if not head:
+        continue
+    name = txt(head).replace('−', '').strip()
+    if not name or name.startswith(('工具 ×', '3.')):
+        continue
+    us = [a['href'] for a in sec.find_all('a', href=True) if a['href'].startswith('http')]
+    devs = section_devices(sec)
+    kern = (sec.get('data-kernels') or '').replace(',', ' / ')
+    cv = sec.get('data-cves') or ''
+    if devs:
+        for dev in devs:
+            add(device=dev, tool=name, kernel=kern, cve=cv,
+                link=' '.join(dict.fromkeys(us)), note='工具章节列出的适配机型',
+                source='工具章节', kind='工具', sec=sec)
+    else:
+        add(device='多机型（原帖未列具体机型）', tool=name, kernel=kern, cve=cv,
+            link=' '.join(dict.fromkeys(us)), note='见原汇总工具条目',
+            kind='工具', sec=sec)
+
+# 用户提供的 TimerRoot 半官方适配列表
+TIMER_TXT = r'C:/Users/Administrator/Downloads/适配列表.txt'
+TIMER_URL = 'https://wwbuq.lanzoum.com/b007v04pcb'
+if os.path.exists(TIMER_TXT):
+    for line in open(TIMER_TXT, encoding='utf-8-sig'):
+        parts = line.rstrip('\n\r').split('\t')
+        if len(parts) < 3 or not parts[1].strip():
+            continue
+        fam, kern, dev = parts[0].strip(), parts[1].strip(), parts[2].strip()
+        add(device=dev.replace('|', ' / '), kernel=kern, tool='TimerRoot',
+            cve='CVE-2026-98260', link=TIMER_URL,
+            note='密码 424H · 半官方下载 · 内核族 ' + fam, source='适配列表.txt', kind='适配')
+
+# uhidroot 官方适配清单（docs/supported-devices.md，2026-11-28）
+# 旧的「13 个机型」概括行已被逐机型清单取代，避免重复与误拆分
+records = [r for r in records if not (r['tool'] == 'uhidroot' and '欧加真 SM8750' in r['device'])]
+UHID_JSON = D + 'uhidroot_supported.json'
+if os.path.exists(UHID_JSON):
+    uh = json.load(open(UHID_JSON, encoding='utf-8'))
+    uurls = uh['downloads']
+    for dev in uh['devices']:
+        for b in dev['builds']:
+            add(device=dev['name'], model=dev['code'], system='、'.join(b['rom']),
+                kernel=b.get('release') or '%s（build %s）' % (b['k'], b['id']), tool='uhidroot',
+                cve='CVE-2026-99491 / CVE-2026-98499', link=' '.join(uurls),
+                note='%s · %s · 系统版本 %d 个 · 按完整 uname -r 精确选档' % (
+                    dev['code'], dev['level'], len(b['rom'])),
+                source='uhidroot 官方适配文档', kind='适配')
+
+# 用户手机传来的本地工具包：补录汇总文档未收录的工具与机型
+LOCAL = r'C:/Users/Administrator/Desktop/临时root工具'
+if os.path.isdir(LOCAL):
+    src = '手机传递本地包'
+    # OPPO 4 系 temproot v2.3：APK 内置 devices.json
+    oppo_apk = os.path.join(LOCAL, 'OPPO 系列', 'base.apk')
+    if os.path.exists(oppo_apk):
+        try:
+            z = zipfile.ZipFile(oppo_apk)
+            dj = json.loads(z.read('assets/devices.json').decode('utf-8'))
+            for dev in dj['devices']:
+                add(device=dev['label'], model=' / '.join(dev['models'][:4]),
+                    kernel='4.19（载荷 %s）' % dev.get('version', ''),
+                    tool='OPPO 4系提权 / temproot v2.3',
+                    note='包名 com.xiao.temproot v2.3 · %s · 平台 %s · 载荷来自 4系提权文件.zip' % (
+                        dev.get('note', ''), dev.get('platform', '')),
+                    source=src, kind='工具')
+        except Exception as e:
+            print('OPPO local parse error', e)
+    # 其他本地独立工具
+    local_rows = [
+        ('vivo V2547DA（PD2547M） / iQOO 15（PD2505）', 'PD2547M',
+         '6.12.58-android16-6-gdf8d34cadbf7-abogki584560711-4k',
+         'OneClick Root PD2547M r2.2', 'CVE-2026-99491',
+         'https://github.com/Yunnijian/CVE-2026-99491',
+         'pc-autoclaw 2026-11-28 一键包；载荷 Yunnijian tools/w61258（GPL-2.0）；model+kernel 双对，一次开机仅一次；本地 zip r2.2-public_20261128'),
+        ('多机型（包名 df.root）', '', '', 'DirtyFragX v2.0.0', 'CVE-2026-98260', '',
+         '本地 APK；用户归入 CVE-2026-98260；与 DirtyFrag v1.18 同包名但版本 2.0.0'),
+        ('vivo PD2118 / PD2055（专用包）', '', '', 'GhostLock PD2118 v0.6.1', 'CVE-2026-43499', '',
+         '本地 APK；包名 dev.pd2118.ghostlock；内置 pd2055_exploit / perfleak2 / koreloc'),
+        ('iQOO Neo3（PD1981）', '', '', 'amm工具 v0.9（GhostLock PD1981）', 'CVE-2026-43499', '',
+         '本地 APK；包名 com.pdroot.app；内置 ghostlock_pd1981 / ksu_uapi_patched.ko'),
+        ('OPPO Reno6 Pro+', '', '', 'OneClick Reno6 Pro+ v1.0', '', '',
+         '本地 APK；包名 com.penm00.oneclick；内置 f.bin，未标注漏洞与内核'),
+        ('iQOO Neo5', '', '', 'GhostLock v0.1.0 + SukiSU Nova v3.3.1', 'CVE-2026-43499', '',
+         '本地 zip（IQOONEO5临时root.zip）：Ghostlock_0.1.0.apk、KernelSU_v3.3.1.apk、Shizuku-Next 14.0.33、LSPosed/Zygisk'),
+        ('OPPO 4 系（A2/A1s/A55/A57/A97/A58/A95/Reno5Pro/Reno6/Reno7SE/Reno8）', '', '4.19',
+         'OPPO4系提权 v1.15（载荷包）', '', '',
+         '本地 APK com.laity.oppo4ksu v1.15 + 提权文件.zip（10 个机型载荷包）'),
+    ]
+    for dev, model, kern, tool, cve, link, note in local_rows:
+        add(device=dev, model=model, kernel=kern, tool=tool, cve=cve,
+            link=link, note=note, source=src, kind='工具')
+
+seen, uniq = set(), []
+for r in records:
+    key = (r['device'], r['kernel'], r['tool'], r['link'][:80], r['note'][:40])
+    if key not in seen:
+        seen.add(key)
+        uniq.append(r)
+records = uniq
+
+data_json = json.dumps(records, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+
+tpl = r'''<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>临时 root 机型 · 内核 · 工具速查表</title>
+<style>
+:root{--bg:#111318;--panel:#191c22;--panel2:#20242c;--line:#303541;--fg:#e7e9ee;--dim:#9aa2b1;--accent:#7ab7ff;--cve:#ff9c72;--kern:#8fd6a8;--brand:#c6a8ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1560px;margin:0 auto;padding:22px 22px 60px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:.3px}
+.sub{color:var(--dim);font-size:12.5px;margin-bottom:16px}
+.controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:12px}
+#q{flex:1;min-width:300px;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:11px 14px;font-size:14px;outline:none}
+#q:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(122,183,255,.14)}
+select{background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:10px 9px;font-size:13px;outline:none;max-width:230px}
+label.chk{color:var(--dim);font-size:12.5px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--dim);padding:9px 12px;font-size:12.5px;cursor:pointer}
+button:hover{color:var(--fg);border-color:var(--accent)}
+button.vbtn.on{color:#0d1116;background:var(--accent);border-color:var(--accent);font-weight:600}
+.count{color:var(--dim);font-size:12.5px;margin:0 0 8px}
+.count b{color:var(--accent)}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:78vh;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--panel2);color:var(--dim);font-weight:600;white-space:nowrap;z-index:2}
+tr:hover td{background:rgba(122,183,255,.045)}
+tr.bhead td{background:rgba(198,168,255,.08);color:var(--brand);font-weight:700;font-size:12.5px;letter-spacing:.4px;position:sticky;top:38px;z-index:1}
+td.dev,td.tools-cell{max-width:300px;min-width:150px}
+td.kern{max-width:260px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--kern);overflow-wrap:anywhere}
+td.link{max-width:320px;overflow-wrap:anywhere}
+td.note{max-width:300px;color:var(--dim);font-size:12.5px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.hit{cursor:pointer;border:0;background:none;color:var(--accent);padding:0;font:inherit;text-align:left}
+.hit:hover{text-decoration:underline}
+.tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;margin:1px 3px 1px 0;white-space:nowrap}
+.t-cve{background:rgba(255,156,114,.13);color:var(--cve)}
+.t-kf{background:rgba(143,214,168,.12);color:var(--kern)}
+.t-kind{background:rgba(154,162,177,.12);color:var(--dim)}
+.t-tool{background:rgba(122,183,255,.12);color:var(--accent)}
+.t-tool:hover{background:rgba(122,183,255,.24)}
+.t-brand{background:rgba(198,168,255,.13);color:var(--brand)}
+mark{background:rgba(122,183,255,.28);color:inherit;border-radius:2px}
+.empty{padding:40px;text-align:center;color:var(--dim)}
+kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--dim);font-size:11px}
+.mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(720px,94vw);background:var(--panel);border-left:1px solid var(--line);z-index:9;transform:translateX(102%);transition:transform .18s ease;overflow:auto;box-shadow:-12px 0 30px rgba(0,0,0,.35)}
+.drawer.open{transform:none}
+.dhead{position:sticky;top:0;background:var(--panel2);border-bottom:1px solid var(--line);padding:16px 20px;z-index:2}
+.dhead h2{margin:0;font-size:18px}
+.dhead .close{position:absolute;right:14px;top:12px;font-size:20px;padding:2px 9px}
+.dbody{padding:16px 20px 50px}
+.dsec{margin:0 0 20px}
+.dsec h3{font-size:13px;color:var(--dim);margin:0 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.dsec table{font-size:12.5px}
+.dsec th{position:static;top:auto}
+.dsec td{padding:7px 8px}
+.krow{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--kern);overflow-wrap:anywhere}
+.devchip{display:inline-block;margin:2px 4px 2px 0;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);cursor:pointer;font-size:12.5px}
+.devchip:hover{border-color:var(--accent);color:var(--accent)}
+</style></head><body>
+<div class="wrap">
+<h1>临时 root 机型 · 内核 · 工具速查表</h1>
+<div class="sub">点 <b>机型</b> 看它支持的漏洞 / 内核 / 工具；点 <b>工具</b> 看它支持的所有机型和内核。「全部来源」里选 <b>适配列表.txt</b> 可单独看你发的 55 条 TimerRoot 记录。按 <kbd>/</kbd> 聚焦搜索。</div>
+<div class="controls">
+<button type="button" class="vbtn on" data-v="device">按厂家 / 机型</button>
+<button type="button" class="vbtn" data-v="tool">按工具</button>
+<button type="button" class="vbtn" data-v="row">按记录</button>
+<input id="q" placeholder="例：一加 6.1.157 98260   /   手雷 6.12.69   /   X300 6.12.81">
+<select id="fbrand"><option value="">全部厂家</option></select>
+<select id="fdev"><option value="">全部机型</option></select>
+<select id="ftool"><option value="">全部工具</option></select>
+<select id="fkind"><option value="">全部类型</option></select>
+<select id="fkf"><option value="">全部内核</option></select>
+<select id="fcve"><option value="">全部漏洞</option></select>
+<select id="fsrc"><option value="">全部来源</option></select>
+<label class="chk"><input type="checkbox" id="flink"> 只看有下载链接</label>
+<button id="reset" type="button">清空</button>
+</div>
+<div class="count" id="count"></div>
+<div class="tw"><table><thead id="thead"></thead><tbody id="tb"></tbody></table></div>
+<div class="empty" id="empty" style="display:none">没有匹配的记录，换个关键词试试。</div>
+</div>
+<div class="mask" id="mask"></div>
+<aside class="drawer" id="drawer"><div class="dhead"><h2 id="dtitle"></h2><button class="close" id="dclose" type="button">×</button></div><div class="dbody" id="dbody"></div></aside>
+<script>
+var DATA=__DATA__;
+var $=function(s){return document.querySelector(s)};
+var q=$('#q'),fbrand=$('#fbrand'),fdev=$('#fdev'),ftool=$('#ftool'),fkind=$('#fkind'),fkf=$('#fkf'),fcve=$('#fcve'),fsrc=$('#fsrc'),flink=$('#flink'),tb=$('#tb');
+var view='device';
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function mark(s,terms){var out=esc(s);terms.forEach(function(t){if(!t)return;var re=new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');out=out.replace(re,'<mark>$1</mark>')});return out}
+function norm(s){return String(s||'').toLowerCase().replace(/[\s·・]/g,'')}
+function uniq(a){return a.filter(function(x,i){return x&&a.indexOf(x)===i})}
+function arr(v){return v instanceof Array?v:(v?[v]:[])}
+
+function splitDevices(s){
+  var raw=String(s||'').split(/\s*(?:\/|｜|\|)\s*/).map(function(x){return x.trim()}).filter(Boolean);
+  if(!raw.length)return [];
+  var m=raw[0].match(/^([A-Za-z]+|[\u4e00-\u9fa5]{1,3})\s/),pre=m?m[1]:'';
+  return raw.map(function(x,i){return (i===0||x.indexOf(' ')>=0||!pre||x.indexOf(pre)===0)?x:(pre+' '+x)});
+}
+var TOOL_ALIAS=[
+  [/PD2338/,'DirtyFrag for PD2338'],
+  [/iQOO Neo8/,'iQOO Neo8 DirtyFrag'],
+  [/手雷|DFRoot|DirtyFrag/,'手雷 / DFRoot'],
+  [/^RootMyVivo/,'RootMyVivo'],
+  [/GhostLock|LSPrivilege/,'GhostLock'],
+  [/TimerRoot Next/,'TimerRoot Next'],
+  [/^TimerRoot$/,'TimerRoot'],
+  [/GhostKey/,'GhostKey'],
+  [/绿手雷/,'绿手雷提权'],
+  [/轮椅/,'轮椅一键聚合工具'],
+  [/彗星/,'彗星工作室提权工具'],
+  [/根之使魔/,'根之使魔'],
+  [/月虹提权助手/,'月虹提权助手'],
+  [/荣耀临时/,'荣耀临时 ROOT'],
+  [/Help Root/,'Help Root v1.6.33'],
+  [/白鹿/,'白鹿提权助手']
+];
+var JUNK_TOOL=/^(三|固件|密钥库|全量 OTA|机型 × 内核精确匹配清单|98260 profile|98260 完整重推导流程|175 新提权软件|18 移植|临时 KSU LKM 补丁|临时root 全量包 资源总览|28 日新增可临时root机型|28 最新密钥|荣耀 X70 10)$/;
+function canonTool(t){
+  if(JUNK_TOOL.test(t))return '';
+  for(var i=0;i<TOOL_ALIAS.length;i++){if(TOOL_ALIAS[i][0].test(t))return TOOL_ALIAS[i][1]}
+  return t;
+}
+function splitTools(s){
+  var raw=String(s||''),parts=[],buf='',depth=0;
+  for(var i=0;i<raw.length;i++){
+    var c=raw.charAt(i);
+    if(c==='（'||c==='(')depth++;
+    if(c==='）'||c===')')depth=Math.max(0,depth-1);
+    if(depth===0&&(c==='/'||c==='｜'||c==='|'||c==='、'||c==='，'||c===',')){
+      parts.push(buf);buf='';
+    }else buf+=c;
+  }
+  parts.push(buf);
+  return parts.map(function(x){
+    var t=x.replace(/^\s*\d+\.\s*/,'').replace(/★.*$/,'').trim();
+    t=t.replace(/[（(]\s*$/,'').trim();
+    t=t.replace(/（[^）]*）/g,'').replace(/\([^)]*\)/g,'').trim();
+    t=t.replace(/^[\s·・]+|[\s·・]+$/g,'');
+    return canonTool(t);
+  }).filter(Boolean);
+}
+var BRANDS=[
+  ['iQOO','iQOO'],['红米|Redmi','红米 / Redmi'],['小米|Xiaomi','小米'],
+  ['一加|OnePlus|Ace\\s*\\d','一加'],
+  ['Find\\s*[XNX]\\d|Reno\\d|OPPO|欧珀','OPPO'],
+  ['realme|真我|Neo\\s*\\d|GT\\s*\\d','真我 / realme'],
+  ['vivo|V\\d{4}|X\\d{2,3}[A-Za-z]?(?:\\s|$)','vivo'],
+  ['三星|Samsung|Galaxy','三星'],['荣耀|Honor','荣耀'],['华为|HUAWEI','华为'],
+  ['Pixel|Google','Pixel'],['摩托罗拉|Motorola','摩托罗拉'],
+  ['联想|拯救者|Legion','联想'],['华硕|ROG','华硕'],['魅族','魅族'],['中兴|努比亚|nubia','中兴 / 努比亚'],
+  ['苹果|iPhone|iPad','苹果'],['手表|Watch','智能手表'],['平板|Pad','平板（未标品牌）']
+];
+function brandOf(d){
+  for(var i=0;i<BRANDS.length;i++){if(new RegExp(BRANDS[i][0],'i').test(d))return BRANDS[i][1]}
+  return '其他 / 未标品牌';
+}
+function brandRank(b){for(var i=0;i<BRANDS.length;i++){if(BRANDS[i][1]===b)return i}return BRANDS.length}
+
+/* 机型索引 */
+var DEV={};
+DATA.forEach(function(r,i){
+  splitDevices(r.device).forEach(function(d){
+    var k=norm(d)||'(未标机型)';
+    if(!DEV[k])DEV[k]={key:k,name:d,brand:brandOf(d),idx:[],kernels:[],kf:[],cves:[],tools:[],urls:[],sources:[],notes:[],kinds:[],models:[],systems:[]};
+    var g=DEV[k];g.idx.push(i);
+    String(r.kernel||'').split(/\s*\/\s*/).forEach(function(x){x=x.trim();if(x&&g.kernels.indexOf(x)<0)g.kernels.push(x)});
+    arr(r.kf).forEach(function(x){if(g.kf.indexOf(x)<0)g.kf.push(x)});
+    arr(r.cve).forEach(function(x){if(g.cves.indexOf(x)<0)g.cves.push(x)});
+    splitTools(r.tool).forEach(function(x){if(g.tools.indexOf(x)<0)g.tools.push(x)});
+    arr(r.urls).forEach(function(x){if(g.urls.indexOf(x)<0)g.urls.push(x)});
+    [['sources',r.source],['notes',r.note],['kinds',r.kind],['models',r.model],['systems',r.system]].forEach(function(p){
+      if(p[1]&&g[p[0]].indexOf(String(p[1]))<0)g[p[0]].push(String(p[1]));
+    });
+  });
+});
+/* 工具索引 */
+var TOOL={};
+DATA.forEach(function(r,i){
+  var devs=[];splitDevices(r.device).forEach(function(d){if(devs.indexOf(d)<0)devs.push(d)});
+  var toolNames=splitTools(r.tool);
+  if(!toolNames.length)toolNames=['未标注工具（见记录）'];
+  toolNames.forEach(function(t){
+    var k=norm(t);
+    if(!TOOL[k])TOOL[k]={key:k,name:t,idx:[],devices:[],kernels:[],cves:[],urls:[],sources:[],kinds:[]};
+    var g=TOOL[k];if(g.idx.indexOf(i)<0)g.idx.push(i);
+    devs.forEach(function(d){if(g.devices.indexOf(d)<0)g.devices.push(d)});
+    String(r.kernel||'').split(/\s*\/\s*/).forEach(function(x){x=x.trim();if(x&&g.kernels.indexOf(x)<0)g.kernels.push(x)});
+    arr(r.cve).forEach(function(x){if(g.cves.indexOf(x)<0)g.cves.push(x)});
+    arr(r.urls).forEach(function(x){if(g.urls.indexOf(x)<0)g.urls.push(x)});
+    [['sources',r.source],['kinds',r.kind]].forEach(function(p){if(p[1]&&g[p[0]].indexOf(String(p[1]))<0)g[p[0]].push(String(p[1]))});
+  });
+});
+var DEVS=Object.keys(DEV).map(function(k){return DEV[k]}).sort(function(a,b){return brandRank(a.brand)-brandRank(b.brand)||a.name.localeCompare(b.name,'zh')});
+var TOOLS=Object.keys(TOOL).map(function(k){return TOOL[k]});
+/* 有真实机型时隐藏「多机型」占位设备 */
+TOOLS.forEach(function(g){
+  var real=g.devices.filter(function(d){return d.indexOf('多机型')<0});
+  if(real.length)g.devices=real;
+});
+/* 按支持机型数量降序排列；非工具条目排末尾 */
+function pseudoTool(n){return /^(未标注工具|同上|11月28日新增机型清单|\|)/.test(n)?1:0}
+TOOLS.sort(function(a,b){
+  return pseudoTool(a.name)-pseudoTool(b.name)||b.devices.length-a.devices.length||a.name.localeCompare(b.name,'zh');
+});
+
+function fill(el,vals){uniq(vals).sort(function(a,b){return String(a).localeCompare(String(b),'zh')}).forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)})}
+fill(fbrand,DEVS.map(function(g){return g.brand}));
+fill(fdev,DEVS.map(function(g){return g.name}));
+fill(ftool,TOOLS.map(function(g){return g.name}));
+fill(fkind,DATA.map(function(r){return r.kind}));
+fill(fkf,DATA.reduce(function(a,r){return a.concat(arr(r.kf))},[]));
+fill(fcve,DATA.reduce(function(a,r){return a.concat(arr(r.cve))},[]));
+fill(fsrc,DATA.map(function(r){return r.source}));
+
+function match(r,terms){
+  if(fkind.value&&r.kind!==fkind.value)return false;
+  if(fkf.value&&arr(r.kf).indexOf(fkf.value)<0)return false;
+  if(fcve.value&&arr(r.cve).indexOf(fcve.value)<0)return false;
+  if(fdev.value){
+    var ds=splitDevices(r.device).map(norm);
+    if(ds.indexOf(norm(fdev.value))<0)return false;
+  }
+  if(ftool.value){
+    var ts=splitTools(r.tool).map(norm);
+    if(ts.indexOf(norm(ftool.value))<0)return false;
+  }
+  if(fsrc.value&&r.source!==fsrc.value)return false;
+  if(flink.checked&&!arr(r.urls).length)return false;
+  if(fbrand.value){
+    var ds=splitDevices(r.device).map(brandOf);
+    if(ds.indexOf(fbrand.value)<0)return false;
+  }
+  if(!terms.length)return true;
+  var hay=[r.device,r.model,r.system,r.kernel,r.tool,r.link,r.note,r.source,r.kind,arr(r.cve).join(' '),arr(r.kf).join(' ')].join(' ').toLowerCase();
+  return terms.every(function(t){return hay.indexOf(t)>=0});
+}
+function tag(s,cls,terms){return '<span class="tag '+cls+'">'+mark(s,terms||[])+'</span>'}
+function linkCell(urls,terms){
+  if(!urls||!urls.length)return '—';
+  return urls.slice(0,4).map(function(u){
+    var host=u.replace(/^https?:\/\//,'').split('/')[0];
+    return '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+mark(host,terms)+'</a>';
+  }).join('<br>')+(urls.length>4?' <span style="color:var(--dim)">+'+(urls.length-4)+'</span>':'');
+}
+function kernCell(a,terms,n){
+  if(!a.length)return '—';
+  var s=a.slice(0,n||10).map(function(k){return '<div>'+mark(k,terms)+'</div>'}).join('');
+  if(a.length>(n||10))s+='<div style="color:var(--dim)">+'+(a.length-(n||10))+' 条，点机型看全部</div>';
+  return s;
+}
+function detailLinks(urls){return urls.length?'<ul>'+urls.map(function(u){return '<li><a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(u)+'</a></li>'}).join('')+'</ul>':'<div style="color:var(--dim)">未收录直链</div>'}
+
+function showDevice(key){
+  var g=DEV[key];if(!g)return;
+  $('#dtitle').textContent=g.name;
+  var rows=g.idx.map(function(i){var r=DATA[i];return '<tr><td class="krow">'+esc(r.kernel||'—')+'</td><td>'+esc(r.tool||'—')+'</td><td>'+arr(r.cve).map(function(c){return tag(c,'t-cve')}).join('')+'</td><td>'+linkCell(r.urls,[])+'</td></tr>'}).join('');
+  $('#dbody').innerHTML=
+    '<div class="dsec"><h3>厂家 / 机型</h3><p>'+tag(g.brand,'t-brand')+' <b>'+esc(g.name)+'</b></p></div>'+
+    '<div class="dsec"><h3>支持的漏洞</h3><p>'+(g.cves.map(function(c){return tag(c,'t-cve')}).join('')||'<span style="color:var(--dim)">未标注</span>')+'</p><p style="color:var(--dim);font-size:12px">已收录内核族：'+esc(g.kf.join('、')||'—')+'</p></div>'+
+    '<div class="dsec"><h3>支持的工具 / 软件</h3><p>'+(g.tools.map(function(t){return tag(t,'t-tool')}).join('')||'—')+'</p></div>'+
+    '<div class="dsec"><h3>机型 × 内核 × 漏洞 × 下载（'+g.idx.length+' 条）</h3><div style="overflow:auto"><table><thead><tr><th>内核（uname -r）</th><th>工具</th><th>漏洞</th><th>下载</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'+
+    '<div class="dsec"><h3>全部下载链接</h3>'+detailLinks(g.urls)+'</div>'+
+    '<div class="dsec"><h3>来源 / 备注</h3><p style="color:var(--dim)">'+esc(uniq(g.sources).join('、')||'—')+'</p><p style="color:var(--dim);font-size:12px">'+esc(uniq(g.notes).slice(0,6).join('；')||'—')+'</p></div>';
+  openDrawer();
+}
+function showTool(key){
+  var g=TOOL[key];if(!g)return;
+  $('#dtitle').textContent=g.name;
+  var byBrand={};
+  g.devices.forEach(function(d){var b=brandOf(d);(byBrand[b]=byBrand[b]||[]).push(d)});
+  var chips=Object.keys(byBrand).sort(function(a,b){return brandRank(a)-brandRank(b)}).map(function(b){
+    return '<div style="margin-bottom:8px"><b style="color:var(--brand);font-size:12px">'+esc(b)+'</b><br>'+
+      byBrand[b].map(function(d){return '<span class="devchip" data-type="dev" data-key="'+esc(norm(d))+'">'+esc(d)+'</span>'}).join('')+'</div>';
+  }).join('');
+  var rows=g.idx.map(function(i){var r=DATA[i];return '<tr><td>'+esc(r.device||'—')+'</td><td class="krow">'+esc(r.kernel||'—')+'</td><td>'+arr(r.cve).map(function(c){return tag(c,'t-cve')}).join('')+'</td><td>'+linkCell(r.urls,[])+'</td><td style="color:var(--dim)">'+esc(r.source||'')+'</td></tr>'}).join('');
+  $('#dbody').innerHTML=
+    '<div class="dsec"><h3>工具</h3><p><b>'+esc(g.name)+'</b> · 收录 '+g.devices.length+' 个机型 / '+g.idx.length+' 条记录</p></div>'+
+    '<div class="dsec"><h3>支持的机型（按厂家排列，点机型可继续查看）</h3>'+(chips||'<span style="color:var(--dim)">未标注机型</span>')+'</div>'+
+    '<div class="dsec"><h3>支持的漏洞</h3><p>'+(g.cves.map(function(c){return tag(c,'t-cve')}).join('')||'<span style="color:var(--dim)">未标注</span>')+'</p></div>'+
+    '<div class="dsec"><h3>机型 × 内核 × 下载（'+g.idx.length+' 条）</h3><div style="overflow:auto"><table><thead><tr><th>机型</th><th>内核（uname -r）</th><th>漏洞</th><th>下载</th><th>来源</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'+
+    '<div class="dsec"><h3>全部下载链接</h3>'+detailLinks(g.urls)+'</div>';
+  openDrawer();
+}
+function openDrawer(){$('#drawer').classList.add('open');$('#mask').style.display='block'}
+function closeDrawer(){$('#drawer').classList.remove('open');$('#mask').style.display='none'}
+$('#dclose').addEventListener('click',closeDrawer);
+$('#mask').addEventListener('click',closeDrawer);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer();if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}});
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-type]');if(!el)return;
+  var k=el.getAttribute('data-key');
+  if(el.getAttribute('data-type')==='dev')showDevice(k);else showTool(k);
+});
+
+var HEAD={
+  device:'<tr><th>厂家 / 机型（点机型→看漏洞）</th><th>支持的内核版本</th><th>漏洞</th><th>支持的工具（点工具→看该工具全部机型）</th><th>下载链接</th><th>来源 / 备注</th></tr>',
+  tool:'<tr><th>工具（点工具→看全部机型）</th><th>支持的机型（点机型→看漏洞）</th><th>机型数</th><th>内核数</th><th>漏洞</th><th>下载链接</th><th>来源</th></tr>',
+  row:'<tr><th>机型 / 设备</th><th>型号</th><th>内核版本</th><th>漏洞</th><th>工具 / 软件</th><th>下载链接</th><th>来源 / 备注</th><th>类型</th></tr>'
+};
+function apply(){
+  var terms=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  var src,rows;
+  if(view==='device'){
+    src=DEVS;rows=DEVS.filter(function(g){return g.idx.some(function(i){return match(DATA[i],terms)})});
+  }else if(view==='tool'){
+    src=TOOLS;rows=TOOLS.filter(function(g){return g.idx.some(function(i){return match(DATA[i],terms)})});
+  }else{src=DATA;rows=DATA.filter(function(r){return match(r,terms)})}
+  $('#thead').innerHTML=HEAD[view];
+  $('#count').innerHTML='显示 <b>'+rows.length+'</b> / '+src.length+' 个'+(view==='device'?'机型':view==='tool'?'工具':'记录')+' · 共 '+DATA.length+' 条原始记录';
+  $('#empty').style.display=rows.length?'none':'block';
+  if(view==='device'){
+    var last='',out='';
+    rows.forEach(function(g){
+      if(g.brand!==last){last=g.brand;out+='<tr class="bhead"><td colspan="6">'+esc(g.brand)+' · '+rows.filter(function(x){return x.brand===g.brand}).length+' 个机型</td></tr>'}
+      out+='<tr><td class="dev"><button class="hit" data-type="dev" data-key="'+esc(g.key)+'">'+mark(g.name,terms)+'</button></td>'+
+        '<td class="kern">'+kernCell(g.kernels,terms,10)+'</td><td>'+(g.cves.map(function(c){return tag(c,'t-cve',terms)}).join('')||'—')+'</td>'+
+        '<td class="tools-cell">'+(g.tools.map(function(t){return '<button class="tag t-tool hit" data-type="tool" data-key="'+esc(norm(t))+'">'+mark(t,terms)+'</button>'}).join('')||'—')+'</td>'+
+        '<td class="link">'+linkCell(g.urls,terms)+'</td><td class="note">'+mark(uniq(g.sources).slice(0,3).join('、'),terms)+'</td></tr>';
+    });
+    tb.innerHTML=out;
+  }else if(view==='tool'){
+    tb.innerHTML=rows.map(function(g){
+      var byBrand={};g.devices.forEach(function(d){var b=brandOf(d);(byBrand[b]=byBrand[b]||[]).push(d)});
+      var prev='<div style="max-height:150px;overflow:auto">'+Object.keys(byBrand).sort(function(a,b){return brandRank(a)-brandRank(b)}).map(function(b){
+        return '<div style="margin-bottom:4px"><b style="color:var(--brand);font-size:11px">'+esc(b)+'（'+byBrand[b].length+'）</b><br>'+
+          byBrand[b].map(function(d){return '<span class="devchip" data-type="dev" data-key="'+esc(norm(d))+'">'+esc(d)+'</span>'}).join('')+'</div>';
+      }).join('')+'</div>';
+      return '<tr><td class="tools-cell"><button class="hit" data-type="tool" data-key="'+esc(g.key)+'">'+mark(g.name,terms)+'</button></td>'+
+        '<td class="dev">'+prev+'</td><td><b>'+g.devices.length+'</b></td><td>'+g.kernels.length+'</td><td>'+(g.cves.map(function(c){return tag(c,'t-cve',terms)}).join('')||'—')+'</td>'+
+        '<td class="link">'+linkCell(g.urls,terms)+'</td><td class="note">'+mark(uniq(g.sources).slice(0,3).join('、'),terms)+'</td></tr>';
+    }).join('');
+  }else{
+    tb.innerHTML=rows.map(function(r){
+      return '<tr><td class="dev">'+mark(r.device,terms)+'</td><td>'+mark(r.model,terms)+'</td><td class="kern">'+mark(r.kernel,terms)+'</td>'+
+        '<td>'+(arr(r.cve).map(function(c){return tag(c,'t-cve',terms)}).join('')||'—')+'</td><td class="tool">'+mark(r.tool,terms)+'</td>'+
+        '<td class="link">'+linkCell(r.urls,terms)+'</td><td class="note">'+mark(r.source?r.source+' · ':'',terms)+mark(r.note,terms)+'</td>'+
+        '<td>'+tag(r.kind,'t-kind',terms)+'</td></tr>';
+    }).join('');
+  }
+}
+[q,fbrand,fdev,ftool,fkind,fkf,fcve,fsrc,flink].forEach(function(el){el.addEventListener('input',apply);el.addEventListener('change',apply)});
+$('#reset').addEventListener('click',function(){q.value='';fbrand.value='';fdev.value='';ftool.value='';fkind.value='';fkf.value='';fcve.value='';fsrc.value='';flink.checked=false;apply()});
+document.querySelectorAll('.vbtn').forEach(function(b){b.addEventListener('click',function(){view=b.getAttribute('data-v');document.querySelectorAll('.vbtn').forEach(function(x){x.classList.toggle('on',x===b)});apply()})});
+apply();
+</script></body></html>'''
+
+html_out = tpl.replace('__DATA__', data_json)
+open(OUT, 'w', encoding='utf-8').write(html_out)
+df_rows = sum(1 for r in records if '忍者_神龟' in r['source'] and 'DirtyFrag v1.17' in r['tool'])
+print('records', len(records), 'with urls', sum(1 for r in records if r['urls']))
+print('DF v1.17 rows', df_rows, 'with urls', sum(1 for r in records if '忍者_神龟' in r['source'] and 'DirtyFrag v1.17' in r['tool'] and r['urls']))
+print('DF links', DF_LINKS)
+print('size', len(html_out), '->', OUT)
