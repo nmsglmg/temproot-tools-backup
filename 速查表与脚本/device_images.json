@@ -1,0 +1,162 @@
+{
+ "oneplus_13": {
+  "file": "oneplus_13.jpg",
+  "title": "OnePlus 13 back",
+  "page": "https://commons.wikimedia.org/wiki/File:OnePlus_13_back.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Maksdroider",
+  "aliases": [
+   "^一加13$",
+   "^oneplus13$"
+  ]
+ },
+ "oneplus_13t": {
+  "file": "oneplus_13t.png",
+  "title": "OnePlus 13T Gray Back",
+  "page": "https://commons.wikimedia.org/wiki/File:OnePlus_13T_Gray_Back.png",
+  "license": "CC BY 4.0",
+  "author": "X-SHLIED",
+  "aliases": [
+   "^一加13t$",
+   "^oneplus13t$",
+   "^13t$"
+  ]
+ },
+ "oneplus_15": {
+  "file": "oneplus_15.jpg",
+  "title": "OnePlus 15 back",
+  "page": "https://commons.wikimedia.org/wiki/File:OnePlus_15_back.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Maksdroider",
+  "aliases": [
+   "^一加15$",
+   "^oneplus15$"
+  ]
+ },
+ "oneplus_ace_5": {
+  "file": "oneplus_ace_5.png",
+  "title": "OnePlus Ace 5 Back",
+  "page": "https://commons.wikimedia.org/wiki/File:OnePlus_Ace_5_Back.png",
+  "license": "CC BY 4.0",
+  "author": "X-SHLIED",
+  "aliases": [
+   "^一加ace5$",
+   "^oneplusace5$"
+  ]
+ },
+ "oppo_find_x8": {
+  "file": "oppo_find_x8.jpg",
+  "title": "Back view of OPPO Find X8 (November 1, 2024)",
+  "page": "https://commons.wikimedia.org/wiki/File:Back_view_of_OPPO_Find_X8_(November_1,_2024).jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "メイド理世",
+  "aliases": [
+   "^oppofindx8$",
+   "^findx8$"
+  ]
+ },
+ "oppo_find_n5": {
+  "file": "oppo_find_n5.jpg",
+  "title": "OPPO Find N5 Foldable Phone Front View",
+  "page": "https://commons.wikimedia.org/wiki/File:OPPO_Find_N5_Foldable_Phone_Front_View.png",
+  "license": "CC BY 4.0",
+  "author": "X-SHLIED",
+  "aliases": [
+   "^oppofindn5",
+   "^findn5"
+  ]
+ },
+ "oppo_find_x7_ultra": {
+  "file": "oppo_find_x7_ultra.jpg",
+  "title": "Oppo Find X7 Ultra",
+  "page": "https://commons.wikimedia.org/wiki/File:Oppo_Find_X7_Ultra.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "HundenvonPenang",
+  "aliases": [
+   "^oppofindx7ultra",
+   "^findx7ultra"
+  ]
+ },
+ "oppo_find_x9": {
+  "file": "oppo_find_x9.jpg",
+  "title": "Oppo Find X9 Titanium Grey",
+  "page": "https://commons.wikimedia.org/wiki/File:Oppo_Find_X9_Titanium_Grey.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Leongyy02",
+  "aliases": [
+   "^oppofindx9$",
+   "^findx9$"
+  ]
+ },
+ "oppo_find_x9_ultra": {
+  "file": "oppo_find_x9_ultra.jpg",
+  "title": "OPPO Find X9 Ultra rear",
+  "page": "https://commons.wikimedia.org/wiki/File:OPPO_Find_X9_Ultra_rear.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "茅野ふたば",
+  "aliases": [
+   "^oppofindx9ultra",
+   "^findx9ultra"
+  ]
+ },
+ "xiaomi_14_ultra": {
+  "file": "xiaomi_14_ultra.jpg",
+  "title": "HK 中環 Central 皇后大道中 33 Queen's Road Central shop 豐澤電器 Fortress Store 手機 smartphone XiaoMi 14 Ultra watch May 2024 R12S 01",
+  "page": "https://commons.wikimedia.org/wiki/File:HK_%E4%B8%AD%E7%92%B0_Central_%E7%9A%87%E5%90%8E%E5%A4%A7%E9%81%93%E4%B8%AD_33_Queen%27s_Road_Central_shop_%E8%B1%90%E6%BE%A4%E9%9B%BB%E5%99%A8_Fortress_Store_%E6%89%8B%E6%A9%9F_smartphone_XiaoMi_14_Ultra_watch_May_2024_R12S_01.jpg",
+  "license": "CC0",
+  "author": "DUSOAM 68 HNWUA",
+  "source": "Commons",
+  "aliases": [
+   "^xiaomi14ultra",
+   "^小米14ultra"
+  ]
+ },
+ "galaxy_s24": {
+  "file": "galaxy_s24.jpg",
+  "title": "Samsung Galaxy S24 01",
+  "page": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_01.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Ganesh Mohan T",
+  "aliases": [
+   "^galaxys24$",
+   "^三星s24$",
+   "^s24$"
+  ]
+ },
+ "honor_magic_v5": {
+  "file": "honor_magic_v5.jpg",
+  "title": "Honor Magic V5",
+  "page": "https://commons.wikimedia.org/wiki/File:Honor_Magic_V5.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Leongyy02",
+  "aliases": [
+   "^荣耀magicv5",
+   "^honormagicv5",
+   "^magicv5"
+  ]
+ },
+ "nothing_phone_3": {
+  "file": "nothing_phone_3.png",
+  "title": "半夜首发！第一手拿到了Nothing Phone (3) ！灯条没了、背后多一个screen！-00.00.05.359",
+  "page": "https://commons.wikimedia.org/wiki/File:%E5%8D%8A%E5%A4%9C%E9%A6%96%E5%8F%91%EF%BC%81%E7%AC%AC%E4%B8%80%E6%89%8B%E6%8B%BF%E5%88%B0%E4%BA%86Nothing_Phone_(3)_%EF%BC%81%E7%81%AF%E6%9D%A1%E6%B2%A1%E4%BA%86%E3%80%81%E8%83%8C%E5%90%8E%E5%A4%9A%E4%B8%80%E4%B8%AAscreen%EF%BC%81-00.00.05.359.png",
+  "license": "CC BY 3.0",
+  "author": "可恩Ke En",
+  "source": "Commons",
+  "aliases": [
+   "^nothingphone3",
+   "^nothingphone\\(3\\)"
+  ]
+ },
+ "infinix_gt30": {
+  "file": "infinix_gt30.jpg",
+  "title": "Infinix GT 30 Pro",
+  "page": "https://commons.wikimedia.org/w/index.php?curid=177873787",
+  "license": "BY-SA",
+  "author": "Meniirtjakarintan",
+  "source": "Openverse",
+  "aliases": [
+   "^infinixgt30",
+   "^infinixgt30pro"
+  ]
+ }
+}

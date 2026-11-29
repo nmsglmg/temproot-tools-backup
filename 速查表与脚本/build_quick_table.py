@@ -437,28 +437,61 @@ tpl = r'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>临时 root 机型 · 内核 · 工具速查表</title>
 <style>
-:root{--bg:#111318;--panel:#191c22;--panel2:#20242c;--line:#303541;--fg:#e7e9ee;--dim:#9aa2b1;--accent:#7ab7ff;--cve:#ff9c72;--kern:#8fd6a8;--brand:#c6a8ff}
+:root{--bg:#080d18;--bg2:#0d1526;--panel:rgba(18,27,45,.86);--panel-solid:#121b2d;--panel2:#19243a;--line:rgba(130,165,215,.18);--line2:rgba(130,165,215,.34);--fg:#eaf1ff;--dim:#a1b2cd;--muted:#7689a6;--accent:#5bd0ff;--accent2:#9b8cff;--cve:#ff9e7a;--kern:#77e0a8;--brand:#c4a6ff;--warn:#ffb86b;--shadow:0 16px 38px rgba(0,0,0,.28);--radius:14px}
+body.light{--bg:#f3f7fd;--bg2:#e8eff9;--panel:rgba(255,255,255,.9);--panel-solid:#fff;--panel2:#f0f4fb;--line:rgba(45,75,125,.16);--line2:rgba(45,75,125,.3);--fg:#14213a;--dim:#53667f;--muted:#7a8aa3;--accent:#0b7fd4;--accent2:#6d4bd8;--cve:#c64d20;--kern:#128252;--brand:#6f45c4;--warn:#a05a00;--shadow:0 12px 30px rgba(30,60,110,.12)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
-.wrap{max-width:1560px;margin:0 auto;padding:22px 22px 60px}
-h1{font-size:22px;margin:0 0 4px;letter-spacing:.3px}
-.sub{color:var(--dim);font-size:12.5px;margin-bottom:16px}
-.controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:12px}
-#q{flex:1;min-width:300px;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:11px 14px;font-size:14px;outline:none}
-#q:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(122,183,255,.14)}
-select{background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:10px 9px;font-size:13px;outline:none;max-width:230px}
-label.chk{color:var(--dim);font-size:12.5px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
-button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--dim);padding:9px 12px;font-size:12.5px;cursor:pointer}
+body{margin:0;min-height:100vh;background:radial-gradient(1100px 560px at 8% -12%,rgba(91,208,255,.15),transparent 62%),radial-gradient(900px 520px at 92% -6%,rgba(155,140,255,.15),transparent 58%),linear-gradient(180deg,var(--bg),var(--bg2));color:var(--fg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(130,165,215,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(130,165,215,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.55),transparent 70%);mask-image:linear-gradient(to bottom,rgba(0,0,0,.55),transparent 70%);z-index:0}
+.wrap{position:relative;z-index:1;max-width:1560px;margin:0 auto;padding:24px 22px 70px}
+.topbar{display:flex;align-items:center;gap:15px;margin-bottom:16px}
+.logo{width:54px;height:54px;flex:none;border-radius:15px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;box-shadow:0 12px 28px rgba(91,208,255,.22)}
+.logo svg{width:34px;height:34px}
+.brandtxt{min-width:0;flex:1}
+h1{font-size:23px;margin:0;letter-spacing:.4px;line-height:1.25}
+.eyebrow{font-size:10.5px;letter-spacing:2.4px;color:var(--accent);font-weight:700;text-transform:uppercase;margin-bottom:2px}
+.sub{color:var(--dim);font-size:12.5px;margin-top:3px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px 13px;font-size:11.5px;color:var(--dim);backdrop-filter:blur(8px)}
+.stat b{color:var(--fg);font-size:15px;margin-right:5px}
+.toolbar{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);margin-bottom:14px;backdrop-filter:blur(12px)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#q{flex:2 1 360px;min-width:260px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--fg);padding:11px 14px;font-size:14px;outline:none}
+#q:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,208,255,.14)}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 10px;font-size:12.5px;outline:none;max-width:190px}
+select:focus{border-color:var(--accent)}
+label.chk{color:var(--dim);font-size:12.5px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--panel2)}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--dim);padding:9px 12px;font-size:12.5px;cursor:pointer;transition:.15s}
 button:hover{color:var(--fg);border-color:var(--accent)}
-button.vbtn.on{color:#0d1116;background:var(--accent);border-color:var(--accent);font-weight:600}
-.count{color:var(--dim);font-size:12.5px;margin:0 0 8px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.vbtn.on{color:#07121f;background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;font-weight:700}
+button.icon{min-width:38px;padding:9px 10px}
+.count{color:var(--dim);font-size:12.5px;margin:0 0 10px}
 .count b{color:var(--accent)}
-.tw{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:78vh;background:var(--panel)}
+.notice{background:rgba(255,158,122,.08);border:1px solid rgba(255,158,122,.28);border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:12.5px;color:var(--warn);line-height:1.7}
+.notice b{color:var(--cve)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:13px}
+.devcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:.18s;box-shadow:var(--shadow);content-visibility:auto;contain-intrinsic-size:268px 240px}
+.devcard:hover{transform:translateY(-3px);border-color:var(--line2);box-shadow:0 20px 44px rgba(0,0,0,.3)}
+.thumb{height:112px;position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 110%,rgba(91,208,255,.2),transparent 60%),linear-gradient(135deg,rgba(155,140,255,.16),rgba(91,208,255,.08))}
+.thumb:after{content:"";position:absolute;left:50%;bottom:-28px;width:130px;height:130px;transform:translateX(-50%);border-radius:50%;border:1px solid rgba(130,165,215,.16)}
+.thumb img{position:relative;z-index:2;width:100%;height:100%;object-fit:contain;padding:9px 0 2px}
+.thumb .ph{position:relative;z-index:0;font-size:27px;font-weight:800;letter-spacing:2px;color:rgba(234,241,255,.24);text-shadow:0 2px 12px rgba(0,0,0,.15)}
+body.light .thumb .ph{color:rgba(20,40,80,.2)}
+.photocap{position:absolute;z-index:2;right:8px;bottom:7px;font-size:9.5px;color:var(--dim);background:rgba(6,12,22,.5);padding:2px 6px;border-radius:5px}
+body.light .photocap{background:rgba(255,255,255,.82)}
+.cardbody{padding:11px 13px 12px}
+.cardhead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.cardtitle{font-size:14px;font-weight:700;line-height:1.35;color:var(--fg)}
+.cardmeta{font-size:11px;color:var(--muted);white-space:nowrap}
+.cardchips{display:flex;flex-wrap:wrap;gap:4px;margin:9px 0 7px;min-height:21px}
+.cardfoot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:8px;font-size:11px;color:var(--muted)}
+.cardfoot b{color:var(--kern);font-weight:600}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);max-height:76vh;background:var(--panel-solid);box-shadow:var(--shadow)}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
 th{position:sticky;top:0;background:var(--panel2);color:var(--dim);font-weight:600;white-space:nowrap;z-index:2}
-tr:hover td{background:rgba(122,183,255,.045)}
-tr.bhead td{background:rgba(198,168,255,.08);color:var(--brand);font-weight:700;font-size:12.5px;letter-spacing:.4px;position:sticky;top:38px;z-index:1}
+tr:hover td{background:rgba(91,208,255,.055)}
+tr.bhead td{background:rgba(196,166,255,.09);color:var(--brand);font-weight:700;font-size:12.5px;letter-spacing:.4px;position:sticky;top:38px;z-index:1}
 td.dev,td.tools-cell{max-width:300px;min-width:150px}
 td.kern{max-width:260px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--kern);overflow-wrap:anywhere}
 td.link{max-width:320px;overflow-wrap:anywhere}
@@ -467,21 +500,19 @@ a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 .hit{cursor:pointer;border:0;background:none;color:var(--accent);padding:0;font:inherit;text-align:left}
 .hit:hover{text-decoration:underline}
-.tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;margin:1px 3px 1px 0;white-space:nowrap}
-.t-cve{background:rgba(255,156,114,.13);color:var(--cve)}
-.t-kf{background:rgba(143,214,168,.12);color:var(--kern)}
-.t-kind{background:rgba(154,162,177,.12);color:var(--dim)}
-.t-tool{background:rgba(122,183,255,.12);color:var(--accent)}
-.t-tool:hover{background:rgba(122,183,255,.24)}
-.t-brand{background:rgba(198,168,255,.13);color:var(--brand)}
-.notice{background:rgba(255,156,114,.08);border:1px solid rgba(255,156,114,.32);border-radius:10px;padding:11px 14px;margin-bottom:14px;font-size:12.5px;color:#ffcbb2;line-height:1.7}
-.notice b{color:var(--cve)}
-.t-nodirect{background:rgba(255,156,114,.18);color:#ffb28a;border:1px solid rgba(255,156,114,.4)}
-mark{background:rgba(122,183,255,.28);color:inherit;border-radius:2px}
-.empty{padding:40px;text-align:center;color:var(--dim)}
+.tag{display:inline-block;padding:1px 6px;border-radius:5px;font-size:11px;margin:1px 3px 1px 0;white-space:nowrap;background:rgba(130,165,215,.1);color:var(--dim)}
+.t-cve{background:rgba(255,158,122,.14);color:var(--cve)}
+.t-kf{background:rgba(119,224,168,.12);color:var(--kern)}
+.t-kind{background:rgba(130,165,215,.12);color:var(--dim)}
+.t-tool{background:rgba(91,208,255,.12);color:var(--accent)}
+.t-tool:hover{background:rgba(91,208,255,.25)}
+.t-brand{background:rgba(196,166,255,.14);color:var(--brand)}
+.t-nodirect{background:rgba(255,158,122,.18);color:var(--warn);border:1px solid rgba(255,158,122,.35)}
+mark{background:rgba(91,208,255,.28);color:inherit;border-radius:2px}
+.empty{padding:44px;text-align:center;color:var(--dim);background:var(--panel-solid);border:1px dashed var(--line2);border-radius:var(--radius)}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--dim);font-size:11px}
-.mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(720px,94vw);background:var(--panel);border-left:1px solid var(--line);z-index:9;transform:translateX(102%);transition:transform .18s ease;overflow:auto;box-shadow:-12px 0 30px rgba(0,0,0,.35)}
+.mask{display:none;position:fixed;inset:0;background:rgba(2,7,16,.62);z-index:8}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(740px,95vw);background:var(--panel-solid);border-left:1px solid var(--line);z-index:9;transform:translateX(102%);transition:transform .2s ease;overflow:auto;box-shadow:-16px 0 42px rgba(0,0,0,.35)}
 .drawer.open{transform:none}
 .dhead{position:sticky;top:0;background:var(--panel2);border-bottom:1px solid var(--line);padding:16px 20px;z-index:2}
 .dhead h2{margin:0;font-size:18px}
@@ -493,18 +524,33 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .dsec th{position:static;top:auto}
 .dsec td{padding:7px 8px}
 .krow{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--kern);overflow-wrap:anywhere}
-.devchip{display:inline-block;margin:2px 4px 2px 0;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);cursor:pointer;font-size:12.5px}
+.devchip{display:inline-block;margin:2px 4px 2px 0;padding:3px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);cursor:pointer;font-size:12.5px}
 .devchip:hover{border-color:var(--accent);color:var(--accent)}
+.hero{display:flex;gap:14px;align-items:center;margin-bottom:16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.hero-pic{width:150px;min-height:150px;flex:none;display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,rgba(91,208,255,.14),rgba(155,140,255,.14));overflow:hidden}
+.hero-pic img{max-width:100%;max-height:200px;object-fit:contain}
+.hero-pic .ph{font-size:26px;font-weight:800;color:var(--muted)}
+.hero-info{min-width:0}
+.hero-info p{margin:4px 0;color:var(--dim);font-size:12.5px}
+.hero-info .cap{font-size:11px;color:var(--muted)}
+@media(max-width:640px){.wrap{padding:16px 12px 50px}h1{font-size:19px}.logo{width:44px;height:44px}.logo svg{width:28px;height:28px}#q{min-width:100%;flex-basis:100%}select{max-width:100%;flex:1 1 140px}.cards{grid-template-columns:1fr}.hero{flex-direction:column;align-items:flex-start}.hero-pic{width:100%}}
 </style></head><body>
 <div class="wrap">
-<h1>临时 root 机型 · 内核 · 工具速查表</h1>
-<div class="sub">点 <b>机型</b> 看它支持的漏洞 / 内核 / 工具；点 <b>工具</b> 看它支持的所有机型和内核。「全部来源」里选 <b>适配列表.txt</b> 可单独看你发的 55 条 TimerRoot 记录。按 <kbd>/</kbd> 聚焦搜索。</div>
-<div class="notice">📌 <b>来源说明</b>：本表整理由酷安公开动态整理。标注「<b>原帖无公开直链</b>」的工具，原作者只在 <b>QQ 群 / 评论区 / 私信</b> 中分发，本站无法取得官方下载直链，表中链接为社区备份包，<b>并非作者官方发布</b>。下载请自行核验安全性与版本匹配，风险自负；版权归各原作者所有，若有不妥之处还请原作者莫怪、联系删除。教程与原帖均在酷安话题 <b>#临时root免解BL锁#</b> 下可搜到。</div>
-<div class="controls">
-<button type="button" class="vbtn on" data-v="device">按厂家 / 机型</button>
+<div class="topbar">
+  <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="9" y="7" width="30" height="34" rx="6" fill="#08111f" fill-opacity=".82" stroke="white" stroke-opacity=".9" stroke-width="2"/><path d="M17 15h14M17 21h14M17 27h9" stroke="#5bd0ff" stroke-width="2.3" stroke-linecap="round"/><circle cx="30" cy="31" r="5.2" stroke="#fff" stroke-width="2"/><path d="M30 28.2v5.6M27.4 31h5.2" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+  <div class="brandtxt"><div class="eyebrow">Temp Root Index</div><h1>临时 root 机型 · 内核 · 工具速查表</h1><div class="sub">点机型看漏洞 / 内核 / 工具，点工具看全部机型；支持厂家、内核、CVE、来源联动筛选。按 <kbd>/</kbd> 聚焦搜索。</div></div>
+</div>
+<div class="stats">
+  <div class="stat"><b id="sDev">—</b>机型</div><div class="stat"><b id="sTool">—</b>工具</div><div class="stat"><b id="sRec">—</b>条记录</div><div class="stat"><b id="sCve">—</b>个 CVE</div><div class="stat"><b id="sLink">—</b>条带链接</div>
+</div>
+<div class="notice">📌 <b>来源说明</b>：本表整理自酷安公开动态。标注「<b>原帖无公开直链</b>」的工具，原作者只在 <b>QQ 群 / 评论区 / 私信</b> 分发，本站链接为社区备份包，<b>并非作者官方发布</b>。下载请自行核验安全性与版本匹配，风险自负；版权归各原作者所有，若有不妥还请原作者莫怪、联系删除。机型图片来自 Wikimedia Commons / Openverse 等开放图源，版权归各摄影者，图源见卡片角标与详情；未找到合适真机图的机型显示占位图。原帖均在酷安话题 <b>#临时root免解BL锁#</b> 下可搜到。</div>
+<div class="toolbar"><div class="controls">
+<button type="button" class="vbtn on" data-v="device">机型卡片</button>
 <button type="button" class="vbtn" data-v="tool">按工具</button>
 <button type="button" class="vbtn" data-v="row">按记录</button>
-<input id="q" placeholder="例：一加 6.1.157 98260   /   手雷 6.12.69   /   X300 6.12.81">
+<button type="button" class="icon" id="compact" title="机型视图切换紧凑表格">▤ 表格</button>
+<button type="button" class="icon" id="theme" title="切换深浅色">◐ 主题</button>
+<input id="q" placeholder="例：一加 13 6.1.157 98260   /   手雷 6.12.69   /   Find X8 Ultra">
 <select id="fbrand"><option value="">全部厂家</option></select>
 <select id="fdev"><option value="">全部机型</option></select>
 <select id="ftool"><option value="">全部工具</option></select>
@@ -514,24 +560,49 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 <select id="fsrc"><option value="">全部来源</option></select>
 <label class="chk"><input type="checkbox" id="flink"> 只看有下载链接</label>
 <button id="reset" type="button">清空</button>
-</div>
+</div></div>
 <div class="count" id="count"></div>
-<div class="tw"><table><thead id="thead"></thead><tbody id="tb"></tbody></table></div>
+<div id="cards" class="cards"></div>
+<div class="tw" id="tableWrap"><table><thead id="thead"></thead><tbody id="tb"></tbody></table></div>
 <div class="empty" id="empty" style="display:none">没有匹配的记录，换个关键词试试。</div>
 </div>
 <div class="mask" id="mask"></div>
 <aside class="drawer" id="drawer"><div class="dhead"><h2 id="dtitle"></h2><button class="close" id="dclose" type="button">×</button></div><div class="dbody" id="dbody"></div></aside>
 <script>
 var DATA=__DATA__;
+var PHOTOS=__PHOTOS__;
+var PHOTO_RULES=__PHOTO_RULES__;
 var $=function(s){return document.querySelector(s)};
 var q=$('#q'),fbrand=$('#fbrand'),fdev=$('#fdev'),ftool=$('#ftool'),fkind=$('#fkind'),fkf=$('#fkf'),fcve=$('#fcve'),fsrc=$('#fsrc'),flink=$('#flink'),tb=$('#tb');
-var view='device';
+var view='device',compact=false;
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function mark(s,terms){var out=esc(s);terms.forEach(function(t){if(!t)return;var re=new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');out=out.replace(re,'<mark>$1</mark>')});return out}
 function norm(s){return String(s||'').toLowerCase().replace(/[\s·・]/g,'')}
 function uniq(a){return a.filter(function(x,i){return x&&a.indexOf(x)===i})}
 function arr(v){return v instanceof Array?v:(v?[v]:[])}
+function photoOf(g){
+  var k=norm(g&&g.name);
+  for(var i=0;i<PHOTO_RULES.length;i++){
+    try{if(new RegExp(PHOTO_RULES[i][0],'i').test(k))return PHOTOS[PHOTO_RULES[i][1]]||null}catch(e){}
+  }
+  return null;
+}
+function phText(g){
+  var m=String(g&&g.name||'').match(/[A-Za-z0-9]{2,}/g);
+  return (m?m.slice(0,2).join(' '):String(g&&g.name||'').slice(0,4)).toUpperCase();
+}
+function thumbHTML(g){
+  var p=photoOf(g);
+  if(!p)return '<div class="thumb"><div class="ph">'+esc(phText(g))+'</div></div>';
+  return '<div class="thumb"><img src="'+esc(p.file)+'" alt="'+esc(g.name)+'" loading="lazy" decoding="async" fetchpriority="low" onerror="this.style.display=\'none\'"><div class="ph">'+esc(phText(g))+'</div><span class="photocap">图源 '+esc(p.source||'Commons')+'</span></div>';
+}
+function heroHTML(g){
+  var p=photoOf(g);
+  var pic=p?'<div class="hero-pic"><img src="'+esc(p.file)+'" alt="'+esc(g.name)+'" onerror="this.style.display=\'none\'"><div class="ph">'+esc(phText(g))+'</div></div>':'<div class="hero-pic"><div class="ph">'+esc(phText(g))+'</div></div>';
+  var cap=p?'<p class="cap">图片：<a href="'+esc(p.page||'')+'" target="_blank" rel="noopener">'+esc(p.source||'Commons')+'</a> · '+esc(p.license||'')+' · '+esc(p.author||'')+'</p><p class="cap" style="color:var(--dim)">'+esc(p.title||'')+'</p>':'<p class="cap">暂无可用的开源机型图，显示占位图。</p>';
+  return '<div class="hero">'+pic+'<div class="hero-info"><h3 style="margin:0 0 5px;font-size:16px">'+esc(g.name)+'</h3><p>'+tag(g.brand,'t-brand')+' <span style="color:var(--dim)">'+g.idx.length+' 条记录 · '+g.tools.length+' 个工具 · '+g.kernels.length+' 个内核</span></p>'+cap+'</div></div>';
+}
 
 function splitDevices(s){
   var raw=String(s||''),parts=[],buf='',depth=0;
@@ -698,6 +769,11 @@ function pseudoTool(n){return /^(未标注工具|同上|11月28日新增机型�
 TOOLS.sort(function(a,b){
   return pseudoTool(a.name)-pseudoTool(b.name)||b.devices.length-a.devices.length||a.name.localeCompare(b.name,'zh');
 });
+$('#sDev').textContent=DEVS.length;
+$('#sTool').textContent=TOOLS.length;
+$('#sRec').textContent=DATA.length;
+$('#sCve').textContent=uniq(DATA.reduce(function(a,r){return a.concat(arr(r.cve))},[])).length;
+$('#sLink').textContent=DATA.filter(function(r){return arr(r.urls).length}).length;
 
 function fill(el,vals){uniq(vals).sort(function(a,b){return String(a).localeCompare(String(b),'zh')}).forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)})}
 fill(fbrand,DEVS.map(function(g){return g.brand}));
@@ -757,6 +833,7 @@ function showDevice(key){
   $('#dtitle').textContent=g.name;
   var rows=g.idx.map(function(i){var r=DATA[i];return '<tr><td class="krow">'+esc(r.kernel||'—')+'</td><td>'+esc(r.tool||'—')+'</td><td>'+arr(r.cve).map(function(c){return tag(c,'t-cve')}).join('')+'</td><td>'+linkCell(r.urls,[])+'</td></tr>'}).join('');
   $('#dbody').innerHTML=
+    heroHTML(g)+
     '<div class="dsec"><h3>厂家 / 机型</h3><p>'+tag(g.brand,'t-brand')+' <b>'+esc(g.name)+'</b></p></div>'+
     '<div class="dsec"><h3>支持的漏洞</h3><p>'+(g.cves.map(function(c){return tag(c,'t-cve')}).join('')||'<span style="color:var(--dim)">未标注</span>')+'</p><p style="color:var(--dim);font-size:12px">已收录内核族：'+esc(g.kf.join('、')||'—')+'</p></div>'+
     '<div class="dsec"><h3>支持的工具 / 软件</h3><p>'+(g.tools.map(function(t){return tag(t,'t-tool')}).join('')||'—')+'</p></div>'+
@@ -799,6 +876,14 @@ var HEAD={
   tool:'<tr><th>工具（点工具→看全部机型）</th><th>支持的机型（点机型→看漏洞）</th><th>机型数</th><th>内核数</th><th>漏洞</th><th>下载链接</th><th>来源</th></tr>',
   row:'<tr><th>机型 / 设备</th><th>型号</th><th>内核版本</th><th>漏洞</th><th>工具 / 软件</th><th>下载链接</th><th>来源 / 备注</th><th>类型</th></tr>'
 };
+function cardHTML(g,terms){
+  var cves=g.cves.slice(0,3).map(function(c){return tag(c,'t-cve',terms)}).join('')||'<span style="color:var(--muted);font-size:11px">未标漏洞</span>';
+  var tools=g.tools.slice(0,3).map(function(t){return '<span class="tag t-tool">'+mark(t,terms)+'</span>'}).join('')||'<span style="color:var(--muted);font-size:11px">见记录</span>';
+  return '<article class="devcard" data-type="dev" data-key="'+esc(g.key)+'">'+thumbHTML(g)+
+    '<div class="cardbody"><div class="cardhead"><div class="cardtitle">'+mark(g.name,terms)+'</div><div class="cardmeta">'+esc(g.brand)+'</div></div>'+
+    '<div class="cardchips">'+cves+tools+'</div>'+
+    '<div class="cardfoot"><span>内核 <b>'+g.kernels.length+'</b></span><span>工具 <b>'+g.tools.length+'</b></span><span>链接 <b>'+g.urls.length+'</b></span></div></div></article>';
+}
 function apply(){
   var terms=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   var src,rows;
@@ -812,10 +897,17 @@ function apply(){
   }else if(view==='tool'){
     src=TOOLS;rows=TOOLS.filter(function(g){return g.idx.some(function(i){return match(DATA[i],terms)})});
   }else{src=DATA;rows=DATA.filter(function(r){return match(r,terms)})}
+  var cardMode=(view==='device'&&!compact);
+  $('#cards').style.display=cardMode?'grid':'none';
+  $('#tableWrap').style.display=cardMode?'none':'block';
+  $('#compact').style.display=view==='device'?'inline-block':'none';
+  $('#compact').textContent=compact?'▦ 卡片':'▤ 表格';
   $('#thead').innerHTML=HEAD[view];
   $('#count').innerHTML='显示 <b>'+rows.length+'</b> / '+src.length+' 个'+(view==='device'?'机型':view==='tool'?'工具':'记录')+' · 共 '+DATA.length+' 条原始记录';
   $('#empty').style.display=rows.length?'none':'block';
-  if(view==='device'){
+  if(cardMode){
+    $('#cards').innerHTML=rows.map(function(g){return cardHTML(g,terms)}).join('');
+  }else if(view==='device'){
     var last='',out='';
     rows.forEach(function(g){
       if(g.brand!==last){last=g.brand;out+='<tr class="bhead"><td colspan="6">'+esc(g.brand)+' · '+rows.filter(function(x){return x.brand===g.brand}).length+' 个机型</td></tr>'}
@@ -848,10 +940,35 @@ function apply(){
 [q,fbrand,fdev,ftool,fkind,fkf,fcve,fsrc,flink].forEach(function(el){el.addEventListener('input',apply);el.addEventListener('change',apply)});
 $('#reset').addEventListener('click',function(){q.value='';fbrand.value='';fdev.value='';ftool.value='';fkind.value='';fkf.value='';fcve.value='';fsrc.value='';flink.checked=false;apply()});
 document.querySelectorAll('.vbtn').forEach(function(b){b.addEventListener('click',function(){view=b.getAttribute('data-v');document.querySelectorAll('.vbtn').forEach(function(x){x.classList.toggle('on',x===b)});apply()})});
+$('#compact').addEventListener('click',function(){compact=!compact;apply()});
+try{if(localStorage.getItem('temproot-theme')==='light')document.body.classList.add('light')}catch(e){}
+$('#theme').addEventListener('click',function(){document.body.classList.toggle('light');try{localStorage.setItem('temproot-theme',document.body.classList.contains('light')?'light':'dark')}catch(e){}});
 apply();
 </script></body></html>'''
 
-html_out = tpl.replace('__DATA__', data_json)
+# 机型图片索引（由 fetch_device_images.py 生成；缺失时页面自动用占位图）
+IMG_JSON = D + 'device_images.json'
+photos, photo_rules = {}, []
+if os.path.exists(IMG_JSON):
+    try:
+        for slug, meta in json.load(open(IMG_JSON, encoding='utf-8')).items():
+            photos[slug] = {
+                'file': 'photos/' + meta.get('file', slug + '.jpg'),
+                'title': meta.get('title', ''),
+                'page': meta.get('page', ''),
+                'license': meta.get('license', ''),
+                'author': meta.get('author', ''),
+                'source': meta.get('source', 'Commons'),
+            }
+            for pat in meta.get('aliases', []):
+                photo_rules.append([pat, slug])
+    except Exception as e:
+        print('device_images.json load error', e)
+photos_json = json.dumps(photos, ensure_ascii=False, separators=(',', ':'))
+rules_json = json.dumps(photo_rules, ensure_ascii=False, separators=(',', ':'))
+html_out = (tpl.replace('__DATA__', data_json)
+              .replace('__PHOTOS__', photos_json)
+              .replace('__PHOTO_RULES__', rules_json))
 open(OUT, 'w', encoding='utf-8').write(html_out)
 df_rows = sum(1 for r in records if '忍者_神龟' in r['source'] and 'DirtyFrag v1.17' in r['tool'])
 print('records', len(records), 'with urls', sum(1 for r in records if r['urls']))
