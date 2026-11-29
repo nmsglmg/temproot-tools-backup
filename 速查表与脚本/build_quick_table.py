@@ -384,6 +384,17 @@ for r in records:
             r['note'] = (r['note'] + ' · ' if r['note'] else '') + '来源：' + s
         r['source'] = '酷安实测帖'
 
+# 光鸭云盘备份包：给无下载链接的记录统一补上合集链接
+GUANGYA_URL = 'https://www.guangyapan.com/s/1974105069891584008_awwI2NyhnxiEXkqp'
+gy_added = 0
+for r in records:
+    if not r['urls']:
+        r['urls'] = [GUANGYA_URL]
+        r['link'] = GUANGYA_URL
+        r['note'] = (r['note'] + ' · ' if r['note'] else '') + '光鸭云盘工具合集（备份包）'
+        gy_added += 1
+print('guangya added', gy_added)
+
 # 机型串清洗：无具体机型的描述统一为占位，避免污染品牌筛选
 PLACEHOLDER = re.compile(r'^(按内核版本匹配|多机型|全机型|适配机型|见工具|其他不保证|帖中称|应用内|esim|5-6 系内核|见 7\.1|主内核|[0-9]+\s*系基本|^6\.\d+\s*[；;])')
 for r in records:
