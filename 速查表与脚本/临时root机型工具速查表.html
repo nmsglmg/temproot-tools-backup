@@ -171,7 +171,8 @@ var view='device',compact=false;
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function mark(s,terms){var out=esc(s);terms.forEach(function(t){if(!t)return;var re=new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');out=out.replace(re,'<mark>$1</mark>')});return out}
-function norm(s){return String(s||'').toLowerCase().replace(/[\s·・]/g,'')}
+var BRAND_ALIAS={'红米':'redmi','小米':'xiaomi','一加':'oneplus','真我':'realme','摩托罗拉':'moto','三星':'samsung','苹果':'apple','华为':'huawei','荣耀':'honor','欧珀':'oppo','努比亚':'nubia','红魔':'nubia','拯救者':'legion'};
+function norm(s){s=String(s||'').toLowerCase().replace(/[\s·・]/g,'');for(var k in BRAND_ALIAS){if(s.indexOf(k)>=0)s=s.replace(new RegExp(k,'g'),BRAND_ALIAS[k])}return s}
 function uniq(a){return a.filter(function(x,i){return x&&a.indexOf(x)===i})}
 function arr(v){return v instanceof Array?v:(v?[v]:[])}
 function photoOf(g){
