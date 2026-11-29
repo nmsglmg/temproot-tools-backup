@@ -84,7 +84,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--hours', type=float, default=24, help='采集时间窗（小时）')
     ap.add_argument('--detail', action='store_true', help='拉取候选正文详情')
-    ap.add_argument('--max-detail', type=int, default=60, help='最多拉多少条详情')
+    ap.add_argument('--max-detail', type=int, default=200, help='最多拉多少条详情（链接多在正文里，建议拉全）')
     args = ap.parse_args()
 
     now = datetime.datetime.now()

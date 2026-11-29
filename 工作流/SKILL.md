@@ -42,7 +42,7 @@ python wf_scan.py --hours 24 --detail
 ```
 
 - `--hours`：时间窗，默认 24 小时；用户说「最近一天」用 24，「半天」用 12。
-- `--detail`：拉取候选正文详情（推荐开，能补全内核/链接）。
+- `--detail`：拉取候选正文详情（**必须开**，下载链接大多只在正文里，搜索结果摘要不含）。默认最多拉 200 条，候选更多时用 `--max-detail 300` 调大。
 - 依赖酷安桌面客户端在运行（Agent Bridge），token/port 从 `%APPDATA%\com.coolapk.desktop\agent-bridge.json` 动态读取。
 - 会按 `watch_authors.json` 里的关注作者定向补搜，核验清单里标记【关注】。天秀宝宝在 excluded 里，已排除。
 - 耗时约 2 分钟（关键词多、请求限速），用后台任务跑，不要前台等。
