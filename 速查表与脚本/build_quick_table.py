@@ -805,13 +805,15 @@ $('#sCve').textContent=uniq(DATA.reduce(function(a,r){return a.concat(arr(r.cve)
 $('#sLink').textContent=DATA.filter(function(r){return arr(r.urls).length}).length;
 
 function fill(el,vals){uniq(vals).sort(function(a,b){return String(a).localeCompare(String(b),'zh')}).forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)})}
+/* 只从有有效 device 的记录中提取筛选选项，避免选中后无结果 */
+var VALID=DATA.filter(function(r){return splitDevices(r.device).length>0});
 fill(fbrand,DEVS.map(function(g){return g.brand}));
 fill(fdev,DEVS.map(function(g){return g.name}));
-fill(ftool,TOOLS.map(function(g){return g.name}));
-fill(fkind,DATA.map(function(r){return r.kind}));
-fill(fkf,DATA.reduce(function(a,r){return a.concat(arr(r.kf))},[]));
-fill(fcve,DATA.reduce(function(a,r){return a.concat(arr(r.cve))},[]));
-fill(fsrc,DATA.map(function(r){return r.source}));
+fill(ftool,TOOLS.filter(function(g){return g.idx.some(function(i){return splitDevices(DATA[i].device).length>0})}).map(function(g){return g.name}));
+fill(fkind,VALID.map(function(r){return r.kind}));
+fill(fkf,VALID.reduce(function(a,r){return a.concat(arr(r.kf))},[]));
+fill(fcve,VALID.reduce(function(a,r){return a.concat(arr(r.cve))},[]));
+fill(fsrc,VALID.map(function(r){return r.source}));
 
 function match(r,terms){
   if(fkind.value&&r.kind!==fkind.value)return false;
