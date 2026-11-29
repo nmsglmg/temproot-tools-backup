@@ -395,6 +395,36 @@ for r in records:
         gy_added += 1
 print('guangya added', gy_added)
 
+# 原帖无公开直链的工具：标注「QQ群/评论区获取，链接为社区备份包」
+# 依据：汇总文档各工具条目的「下载 / 获取」字段如实记录
+NO_DIRECT = [
+    ('轮椅', 'QQ群 / 私信'),           # 工具19：主页组织获取 / 私信发群 / 加企鹅
+    ('4系临时root工具', 'QQ群 / 组织'),  # 工具17：工具主页组织获取
+    ('4系提权 / temproot', 'QQ群 / 群内'),  # OPPO 4系 temproot：本地包/群内分发
+    ('山茶yu', '私信白名单'),           # 工具22：私信作者加云端白名单
+    ('lhasa31', '评论区 / 网盘内'),     # 工具23：动态未给直链，网盘内取
+    ('月虹提权助手', '原帖 / 评论区'),   # 工具28：原帖/评论区取
+    ('iQOO Neo8', '评论区'),            # 工具30：看评论区取包
+    ('全量包 资源总览', '网盘 / QQ群'),   # iQOO 资源合集：无单一直链
+    ('免 ADB', '评论区'),               # momo12166 / 礼貌的Lim 版
+    ('KsuRoot + GhostLock', '评论区'),
+]
+NO_DIRECT_FLAG = '⚠️ 原帖无公开直链'
+NO_DIRECT_NOTE = '原帖未给公开直链（QQ群 / 评论区 / 私信获取），表中为社区备份包链接，非作者官方发布 · 版权归原作者，如不妥还请原作者莫怪'
+def no_direct_note(tool):
+    for kw, via in NO_DIRECT:
+        if kw.lower() in tool.lower():
+            return NO_DIRECT_FLAG + '（' + via + '获取）'
+    return ''
+nd_cnt = 0
+for r in records:
+    flag = no_direct_note(r['tool'])
+    if flag:
+        r['note'] = (flag + ' · ' + r['note']) if r['note'] else flag
+        r['no_direct'] = True
+        nd_cnt += 1
+print('no-direct marked', nd_cnt)
+
 # 机型串清洗：无具体机型的描述统一为占位，避免污染品牌筛选
 PLACEHOLDER = re.compile(r'^(按内核版本匹配|多机型|全机型|适配机型|见工具|其他不保证|帖中称|应用内|esim|5-6 系内核|见 7\.1|主内核|[0-9]+\s*系基本|^6\.\d+\s*[；;])')
 for r in records:
@@ -444,6 +474,9 @@ a:hover{text-decoration:underline}
 .t-tool{background:rgba(122,183,255,.12);color:var(--accent)}
 .t-tool:hover{background:rgba(122,183,255,.24)}
 .t-brand{background:rgba(198,168,255,.13);color:var(--brand)}
+.notice{background:rgba(255,156,114,.08);border:1px solid rgba(255,156,114,.32);border-radius:10px;padding:11px 14px;margin-bottom:14px;font-size:12.5px;color:#ffcbb2;line-height:1.7}
+.notice b{color:var(--cve)}
+.t-nodirect{background:rgba(255,156,114,.18);color:#ffb28a;border:1px solid rgba(255,156,114,.4)}
 mark{background:rgba(122,183,255,.28);color:inherit;border-radius:2px}
 .empty{padding:40px;text-align:center;color:var(--dim)}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--dim);font-size:11px}
@@ -466,6 +499,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 <div class="wrap">
 <h1>临时 root 机型 · 内核 · 工具速查表</h1>
 <div class="sub">点 <b>机型</b> 看它支持的漏洞 / 内核 / 工具；点 <b>工具</b> 看它支持的所有机型和内核。「全部来源」里选 <b>适配列表.txt</b> 可单独看你发的 55 条 TimerRoot 记录。按 <kbd>/</kbd> 聚焦搜索。</div>
+<div class="notice">📌 <b>来源说明</b>：本表整理由酷安公开动态整理。标注「<b>原帖无公开直链</b>」的工具，原作者只在 <b>QQ 群 / 评论区 / 私信</b> 中分发，本站无法取得官方下载直链，表中链接为社区备份包，<b>并非作者官方发布</b>。下载请自行核验安全性与版本匹配，风险自负；版权归各原作者所有，若有不妥之处还请原作者莫怪、联系删除。教程与原帖均在酷安话题 <b>#临时root免解BL锁#</b> 下可搜到。</div>
 <div class="controls">
 <button type="button" class="vbtn on" data-v="device">按厂家 / 机型</button>
 <button type="button" class="vbtn" data-v="tool">按工具</button>
@@ -697,6 +731,12 @@ function match(r,terms){
   return terms.every(function(t){return hay.indexOf(t)>=0});
 }
 function tag(s,cls,terms){return '<span class="tag '+cls+'">'+mark(s,terms||[])+'</span>'}
+function noteCell(r,terms){
+  var t=String(r.note||''),flag='';
+  var m=t.match(/^(⚠️ 原帖无公开直链（[^）]*获取）)/);
+  if(m){flag=tag(m[1],'t-nodirect',terms);t=t.slice(m[0].length).replace(/^\s*·\s*/,'')}
+  return flag+(r.source?mark(r.source+' · ',terms):'')+mark(t,terms);
+}
 function linkCell(urls,terms){
   if(!urls||!urls.length)return '—';
   return urls.slice(0,4).map(function(u){
@@ -800,7 +840,7 @@ function apply(){
     tb.innerHTML=rows.map(function(r){
       return '<tr><td class="dev">'+mark(r.device,terms)+'</td><td>'+mark(r.model,terms)+'</td><td class="kern">'+mark(r.kernel,terms)+'</td>'+
         '<td>'+(arr(r.cve).map(function(c){return tag(c,'t-cve',terms)}).join('')||'—')+'</td><td class="tool">'+mark(r.tool,terms)+'</td>'+
-        '<td class="link">'+linkCell(r.urls,terms)+'</td><td class="note">'+mark(r.source?r.source+' · ':'',terms)+mark(r.note,terms)+'</td>'+
+        '<td class="link">'+linkCell(r.urls,terms)+'</td><td class="note">'+noteCell(r,terms)+'</td>'+
         '<td>'+tag(r.kind,'t-kind',terms)+'</td></tr>';
     }).join('');
   }
