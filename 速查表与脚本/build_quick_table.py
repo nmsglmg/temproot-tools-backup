@@ -589,6 +589,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 <div class="empty" id="empty" style="display:none">没有匹配的记录，换个关键词试试。</div>
 <div class="footer">
 <span>本站是酷安话题 <a href="https://www.coolapk.com" target="_blank" rel="noopener">#临时root免解BL锁#</a> 的社区整理项目</span>
+<span>发现链接有误？私信酷安 <a href="https://www.coolapk.com/u/1210295" target="_blank" rel="noopener">@锤兄</a>，会及时更正</span>
 <span>数据随话题动态更新 · 欢迎评论区补充</span>
 <span id="hits">👁 访问 <b>…</b> 次</span>
 </div>
