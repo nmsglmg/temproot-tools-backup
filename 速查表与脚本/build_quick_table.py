@@ -433,6 +433,14 @@ for r in records:
 
 data_json = json.dumps(records, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 
+# K 线数据（可 Root 机型累积，编年史收官版）——内嵌到速查表顶部
+try:
+    _kl = json.load(open(D + '编年史_日K数据.json', encoding='utf-8'))
+    kline_json = json.dumps(_kl, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+except Exception as _e:
+    print('kline data load error', _e)
+    kline_json = '{"days":[],"candles":[],"total":0}'
+
 tpl = r'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>临时 root 机型 · 内核 · 工具速查表</title>
@@ -546,12 +554,48 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .hero-info p{margin:4px 0;color:var(--dim);font-size:12.5px}
 .hero-info .cap{font-size:11px;color:var(--muted)}
 @media(max-width:640px){.wrap{padding:16px 12px 50px}h1{font-size:19px}.logo{width:44px;height:44px}.logo svg{width:28px;height:28px}#q{min-width:100%;flex-basis:100%}select{max-width:100%;flex:1 1 140px}.cards{grid-template-columns:1fr}.hero{flex-direction:column;align-items:flex-start}.hero-pic{width:100%}}
+/* 内嵌 K 线行情面板（跟随主题） */
+.kpanel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin:0 0 16px;backdrop-filter:blur(12px);overflow:hidden}
+.khead{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line);cursor:pointer;flex-wrap:wrap}
+.khead .kick{font-size:10px;letter-spacing:2px;color:var(--accent);font-weight:700}
+.khead .kt{font-size:15px;font-weight:700}
+.khead .kcode{font-size:11px;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+.khead .ktoggle{margin-left:auto;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:5px 11px;background:var(--panel2);cursor:pointer}
+.khead .ktoggle:hover{color:var(--fg);border-color:var(--accent)}
+.kbody{padding:12px 15px 14px}
+.kpanel.collapsed .kbody{display:none}
+.kinfo{display:flex;gap:14px;flex-wrap:wrap;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12px;color:var(--dim);margin-bottom:9px}
+.kinfo b{font-weight:700}
+.kup{color:var(--cve)} .kdn{color:var(--kern)} .kmu{color:var(--muted)}
+.kwrap{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:9px;overflow:hidden;cursor:crosshair}
+#ksvg{display:block;width:100%;height:430px;user-select:none}
+.khint{font-size:10.5px;color:var(--muted);margin-top:7px;text-align:center}
+#ktip{position:fixed;pointer-events:none;background:var(--panel-solid);border:1px solid var(--cve);border-radius:8px;padding:9px 11px;font-size:11px;max-width:320px;max-height:260px;overflow-y:auto;display:none;z-index:100;box-shadow:var(--shadow);color:var(--fg);font-family:"Segoe UI",monospace}
+#ktip .d{font-weight:700;color:var(--cve);margin-bottom:5px;font-size:12px}
+#ktip ul{margin:0;padding-left:15px}
+#ktip li{margin-bottom:3px;color:var(--dim)}
+#ktip .t{color:var(--muted);font-size:10px}
 </style></head><body>
 <div class="wrap">
 <div class="topbar">
   <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="9" y="7" width="30" height="34" rx="6" fill="#08111f" fill-opacity=".82" stroke="white" stroke-opacity=".9" stroke-width="2"/><path d="M17 15h14M17 21h14M17 27h9" stroke="#5bd0ff" stroke-width="2.3" stroke-linecap="round"/><circle cx="30" cy="31" r="5.2" stroke="#fff" stroke-width="2"/><path d="M30 28.2v5.6M27.4 31h5.2" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></div>
   <div class="brandtxt"><div class="eyebrow">Temp Root Index</div><h1>临时 root 机型 · 内核 · 工具速查表</h1><div class="sub">点机型看漏洞 / 内核 / 工具，点工具看全部机型；支持厂家、内核、CVE、来源联动筛选。按 <kbd>/</kbd> 聚焦搜索。</div></div>
 </div>
+<div class="kpanel" id="kpanel">
+<div class="khead" id="khead">
+  <span class="kick">行情 · 编年史</span>
+  <span class="kt">可 Root 机型累积 K 线</span>
+  <span class="kcode" id="kcode">—</span>
+  <button class="ktoggle" id="ktoggle" type="button">收起 ▾</button>
+</div>
+<div class="kbody">
+  <div class="kinfo" id="kinfo"></div>
+  <div class="kwrap" id="kwrap"><svg id="ksvg" viewBox="0 0 1160 470" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="khint" id="krange"></div>
+  <div class="khint">拖动平移 · 滚轮缩放 · 悬停看当天新增机型 · 量=当天新增台数 · 累积=机型总数</div>
+</div>
+</div>
+<div id="ktip"></div>
 <div class="stats">
   <div class="stat"><b id="sDev">—</b>机型</div><div class="stat"><b id="sTool">—</b>工具</div><div class="stat"><b id="sRec">—</b>条记录</div><div class="stat"><b id="sCve">—</b>个 CVE</div><div class="stat"><b id="sLink">—</b>条带链接</div><div class="stat stat-hit" id="statHit" style="display:none">👁 <b id="sHits">—</b>次访问</div>
 </div>
@@ -593,7 +637,6 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 <span>数据随话题动态更新 · 欢迎评论区补充</span>
 <span>☁️ 云盘下载：<a href="https://www.guangyapan.com/s/1974187503949664287_awwI2NyhnxiEXkqp" target="_blank" rel="noopener">官方 Release 安装包</a>（提取码 sovl）· <a href="https://www.guangyapan.com/s/1974181622893740118_awwI2NyhnxiEXkqp" target="_blank" rel="noopener">开源链接清单</a>（提取码 b9fb）</span>
 <span>👤 平台主页 · 关注 <b>「临时root编年史」</b>：<a href="https://space.bilibili.com/384087082" target="_blank" rel="noopener">B 站 space.bilibili.com/384087082</a> · <a href="https://www.coolapk.com/u/1210295" target="_blank" rel="noopener">酷安 coolapk.com/u/1210295</a> · <a href="https://v.douyin.com/RM_BtBg3Qps/" target="_blank" rel="noopener">抖音（作品页）</a>（B站/抖音/快手/微博/酷安 同名「临时root编年史」，头像为编年史书）</span>
-<span>📈 行情图 ·「可 Root 机型累积 K 线」（7·29 起 124 天 / 254 台收官）：<a href="kline.html" target="_blank" rel="noopener">打开 K 线图 →</a></span>
 <span id="hits">👁 访问 <b>…</b> 次</span>
 </div>
 </div>
@@ -996,6 +1039,109 @@ apply();
       var foot=$('#hits');if(foot)foot.innerHTML='👁 访问 <b>'+n.toLocaleString('en-US')+'</b> 次';
     }).catch(function(){})}catch(e){}
 })();
+
+/* ===== 内嵌 K 线行情面板（可 Root 机型累积，编年史收官版）===== */
+(function(){
+  var KL=__KL__;
+  var C=KL.candles||[],N=C.length,TOTAL=KL.total||0;
+  var svg=document.getElementById('ksvg');if(!svg)return;
+  if(!N){document.getElementById('kcode').textContent='暂无数据';document.getElementById('kinfo').innerHTML='';return;}
+  var NS='http://www.w3.org/2000/svg';
+  function el(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+  function add(t,a){var e=el(t,a);svg.appendChild(e);return e;}
+  var closes=C.map(function(x){return x.c});
+  function ma(n){return closes.map(function(_,i){return i<n-1?null:closes.slice(i-n+1,i+1).reduce(function(a,b){return a+b},0)/n})}
+  var MA={5:ma(5),10:ma(10),20:ma(20),60:ma(60)};
+  var vols=C.map(function(x){return x.v});
+  function vma(n){return vols.map(function(_,i){return i<n-1?null:vols.slice(i-n+1,i+1).reduce(function(a,b){return a+b},0)/n})}
+  var VMA={5:vma(5),10:vma(10)};
+  C.forEach(function(x,i){var prev=i>0?C[i-1].c:x.o;x.pct=prev?((x.c-prev)/prev*100):0;});
+  var W0=1160,H0=470,m={l:8,r:56,t:34,b:64};
+  var PLOTW=W0-m.l-m.r,PLOTH=H0-m.t-m.b,VOLH=PLOTH*0.2,PRICEH=PLOTH-VOLH-6,maxCum=TOTAL||Math.max.apply(null,closes);
+  var i0=0,span=N,slot=function(){return PLOTW/span};
+  function xAt(i){return m.l+((i-i0)+0.5)*slot()}
+  function yP(c){return m.t+PRICEH-(PRICEH*(c/maxCum))}
+  var vmax=Math.max.apply(null,vols.concat(1));
+  function yV(v){return H0-m.b-(VOLH*(v/vmax)*0.92)}
+  var MASTYLE={5:'#eaf1ff',10:'#fbbf24',20:'#a78bfa',60:'#22d3ee'};
+  function draw(){
+    svg.innerHTML='';
+    var sw=slot();
+    for(var g=0;g<=5;g++){var yv=Math.round(maxCum*g/5),y=yP(yv);
+      add('line',{x1:m.l,x2:W0-m.r,y1:y,y2:y,stroke:'rgba(130,165,215,.14)','stroke-width':1});
+      add('text',{x:W0-m.r+6,y:y+4,fill:'#7689a6','font-size':10}).textContent=yv;}
+    var lblEvery=Math.max(1,Math.ceil(span/8)),st=Math.max(0,Math.floor(i0)),en=Math.min(N,i0+span+1);
+    for(var i=st;i<en;i++){if(i%lblEvery===0){var x=xAt(i);add('line',{x1:x,x2:x,y1:m.t,y2:H0-m.b,stroke:'rgba(130,165,215,.07)','stroke-width':1});}}
+    var vy=H0-m.b-VOLH;
+    add('line',{x1:m.l,x2:W0-m.r,y1:vy,y2:vy,stroke:'rgba(130,165,215,.28)'});
+    add('text',{x:m.l+4,y:vy-4,fill:'#7689a6','font-size':9}).textContent='成交量(台)';
+    var lastC=C[N-1].c,ly=yP(lastC);
+    add('line',{x1:m.l,x2:W0-m.r,y1:ly,y2:ly,stroke:'#ff9e7a','stroke-width':1,'stroke-dasharray':'4 3',opacity:0.8});
+    add('rect',{x:W0-m.r+2,y:ly-9,width:m.r-4,height:16,fill:'#ff9e7a'});
+    add('text',{x:W0-m.r+m.r/2-2,y:ly+3,fill:'#fff','font-size':10,'text-anchor':'middle','font-weight':700}).textContent=lastC;
+    [60,20,10,5].forEach(function(n){var arr=MA[n],col=MASTYLE[n],d='',pen=false;
+      for(var i=st;i<en;i++){if(arr[i]==null){pen=false;continue;}d+=(pen?' L ':' M ')+xAt(i)+' '+yP(arr[i]);pen=true;}
+      if(d)add('path',{d:d,fill:'none',stroke:col,'stroke-width':1.2,opacity:0.9});});
+    var bw=Math.max(1,Math.min(22,sw*0.6));
+    for(var i=st;i<en;i++){var c=C[i],x=xAt(i),up=c.c>=c.o,col=up?'#ff9e7a':'#77e0a8';
+      var rng=Math.abs(c.c-c.o),hi=Math.max(c.o,c.c)+rng*0.12,lo=Math.max(0,Math.min(c.o,c.c)-rng*0.12);
+      add('line',{x1:x,x2:x,y1:yP(hi),y2:yP(lo),stroke:col,'stroke-width':1});
+      var vTop=yV(c.v),vBot=H0-m.b;
+      add('rect',{x:x-bw/2,y:vTop,width:bw,height:vBot-vTop,fill:col,opacity:0.75});
+      var bt=Math.min(yP(c.o),yP(c.c)),bh=Math.max(1,Math.abs(yP(c.c)-yP(c.o)));
+      add('rect',{x:x-bw/2,y:bt,width:bw,height:bh,fill:col});
+      if(sw>28&&c.v>0){add('text',{x:x,y:bt-5,fill:'#eaf1ff','font-size':8,'text-anchor':'middle','font-weight':700}).textContent='+'+c.v;}}
+    [5,10].forEach(function(n){var arr=VMA[n],col=n===5?'#eaf1ff':'#fbbf24',d='',pen=false;
+      for(var i=st;i<en;i++){if(arr[i]==null){pen=false;continue;}d+=(pen?' L ':' M ')+xAt(i)+' '+yV(arr[i]);pen=true;}
+      if(d)add('path',{d:d,fill:'none',stroke:col,'stroke-width':1,opacity:0.8});});
+    for(var i=st;i<en;i++){if(i%lblEvery===0){var tx=xAt(i);
+      add('text',{x:tx,y:H0-m.b+16,fill:'#7689a6','font-size':9,'text-anchor':'end',transform:'rotate(-45 '+tx+' '+(H0-m.b+16)+')'}).textContent=C[i].d;}}
+    var lx=m.l+8,gly=m.t+12;
+    [5,10,20,60].forEach(function(n){var t=add('text',{x:lx,y:gly,fill:MASTYLE[n],'font-size':10});t.textContent='MA'+n+':'+(MA[n][N-1]!=null?MA[n][N-1].toFixed(1):'-');lx+=62;});
+    add('text',{x:lx+8,y:gly,fill:'#7689a6','font-size':10}).textContent='累积=机型总数 量=当天新增';
+    drawInfo(N-1);
+    document.getElementById('krange').textContent='拖动平移 · 滚轮缩放 · 悬停看当天新增机型（可视 '+C[Math.max(0,Math.floor(i0))].full+' ~ '+C[Math.min(N-1,Math.floor(i0+span))].full+'，'+Math.round(span)+' 天）';
+  }
+  function drawInfo(i){
+    var c=C[i],up=c.pct>=0,cls=up?'kup':'kdn',sign=up?'+':'';
+    document.getElementById('kinfo').innerHTML=
+      '<span class="kmu">'+c.full+'</span><span>开 <b class="'+(c.c>=c.o?'kup':'kdn')+'">'+c.o+'</b></span>'+
+      '<span>高 <b class="kup">'+Math.max(c.o,c.c)+'</b></span><span>低 <b class="kdn">'+Math.min(c.o,c.c)+'</b></span>'+
+      '<span>收 <b class="'+cls+'">'+c.c+'</b></span><span>涨幅 <b class="'+cls+'">'+sign+c.pct.toFixed(1)+'%</b></span>'+
+      '<span>新增 <b class="'+cls+'">'+sign+c.v+'台</b></span><span class="kmu">累积 <b>'+c.c+'</b>台</span>';
+  }
+  document.getElementById('kcode').textContent=TOTAL+'台 · '+(C[0].full||'')+' ~ '+C[N-1].full;
+  draw();
+  var wrap=document.getElementById('kwrap'),drag=null;
+  wrap.addEventListener('mousedown',function(e){drag={mx:e.clientX,i0:i0};});
+  window.addEventListener('mousemove',function(e){if(!drag)return;var di=-(e.clientX-drag.mx)/slot();i0=Math.max(-span*0.5,Math.min(N-span*0.5,drag.i0+di));draw();});
+  window.addEventListener('mouseup',function(){drag=null;});
+  wrap.addEventListener('wheel',function(e){e.preventDefault();var rect=wrap.getBoundingClientRect(),px=(e.clientX-rect.left)/rect.width;
+    var anchor=i0+span*px,f=e.deltaY>0?1.3:0.77;span=Math.max(5,Math.min(N,span*f));i0=anchor-span*px;draw();},{passive:false});
+  var tip=document.getElementById('ktip'),cross=null;
+  wrap.addEventListener('mousemove',function(e){
+    if(drag){tip.style.display='none';return;}
+    var rect=wrap.getBoundingClientRect(),px=(e.clientX-rect.left)/rect.width,i=Math.round(i0+span*px-0.5);
+    if(i<0||i>=N){tip.style.display='none';if(cross){cross.remove();cross=null;}drawInfo(N-1);return;}
+    drawInfo(i);
+    var x=xAt(i);
+    if(cross)cross.remove();
+    cross=document.createElementNS(NS,'g');
+    var cl=el('line',{x1:x,x2:x,y1:m.t,y2:H0-m.b,stroke:'#7689a6','stroke-width':1,'stroke-dasharray':'3 3'});
+    cross.appendChild(cl);svg.appendChild(cross);
+    var c=C[i];
+    if(c.v>0){
+      tip.innerHTML='<div class="d">'+c.full+'</div><ul>'+c.l.slice(0,40).map(function(x){return '<li>'+x.n+'<br><span class="t">'+x.a+' · '+x.t+'</span></li>'}).join('')
+        +(c.l.length>40?'<li style="color:#7689a6">…+'+(c.l.length-40)+'台</li>':'')+'</ul>';
+      tip.style.display='block';tip.style.left=(e.clientX+16)+'px';tip.style.top=(e.clientY+16)+'px';
+    }else{tip.style.display='none';}
+  });
+  wrap.addEventListener('mouseleave',function(){if(cross){cross.remove();cross=null;}tip.style.display='none';drawInfo(N-1);});
+  var panel=document.getElementById('kpanel'),tg=document.getElementById('ktoggle');
+  function toggle(){var col=panel.classList.toggle('collapsed');tg.textContent=col?'展开 ▸':'收起 ▾';}
+  tg.addEventListener('click',function(e){e.stopPropagation();toggle();});
+  document.getElementById('khead').addEventListener('click',function(e){if(e.target!==tg)toggle();});
+})();
 </script></body></html>'''
 
 # 机型图片索引（由 fetch_device_images.py 生成；缺失时页面自动用占位图）
@@ -1020,7 +1166,8 @@ photos_json = json.dumps(photos, ensure_ascii=False, separators=(',', ':'))
 rules_json = json.dumps(photo_rules, ensure_ascii=False, separators=(',', ':'))
 html_out = (tpl.replace('__DATA__', data_json)
               .replace('__PHOTOS__', photos_json)
-              .replace('__PHOTO_RULES__', rules_json))
+              .replace('__PHOTO_RULES__', rules_json)
+              .replace('__KL__', kline_json))
 open(OUT, 'w', encoding='utf-8').write(html_out)
 df_rows = sum(1 for r in records if '忍者_神龟' in r['source'] and 'DirtyFrag v1.17' in r['tool'])
 print('records', len(records), 'with urls', sum(1 for r in records if r['urls']))
