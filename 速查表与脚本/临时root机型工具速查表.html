@@ -206,6 +206,23 @@ var PHOTO_RULES=[["^一加13$","oneplus_13"],["^oneplus13$","oneplus_13"],["^一
 var $=function(s){return document.querySelector(s)};
 var q=$('#q'),fbrand=$('#fbrand'),fdev=$('#fdev'),ftool=$('#ftool'),fkind=$('#fkind'),fkf=$('#fkf'),fcve=$('#fcve'),fsrc=$('#fsrc'),flink=$('#flink'),tb=$('#tb');
 var view='device',compact=false;
+/* 下载链接密码表：从各记录 note 里解析「提取码/密码 XX」，按 URL 建映射，
+   让下载链接在任意视图都直接显示对应密码（只对网盘类直链标注，避免误标备份包） */
+var PWD={};
+(function(){
+  var reP=/(?:提取码|密码|passwd|pwd)[:：\s]*([A-Za-z0-9]{2,8})/gi;
+  var isDrive=function(u){return /lanzou|lanxun|quark|pan\.baidu|baidu|pan\.xunlei|xunlei|uc\.cn|115|aliyuncs|aliyun|pan\.360|yun1k|189\.cn|wps\.cn|netdisk/i.test(u)};
+  DATA.forEach(function(r){
+    var note=String(r.note||'');
+    if(!reP.test(note))return;
+    var codes=[];reP.lastIndex=0;var m;
+    while((m=reP.exec(note))){if(m[1]&&codes.indexOf(m[1])<0)codes.push(m[1])}
+    if(!codes.length)return;
+    (r.urls||[]).forEach(function(u){
+      if(isDrive(u)&&!(u in PWD))PWD[u]=codes.join(' / ');
+    });
+  });
+})();
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function mark(s,terms){var out=esc(s);terms.forEach(function(t){if(!t)return;var re=new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');out=out.replace(re,'<mark>$1</mark>')});return out}
@@ -455,7 +472,8 @@ function linkCell(urls,terms){
   if(!urls||!urls.length)return '—';
   return urls.slice(0,4).map(function(u){
     var host=u.replace(/^https?:\/\//,'').split('/')[0];
-    var pwd=u.indexOf('wwaod.lanzouu.com/ig2OD4hmifgd')>=0?'<span style="color:var(--dim)">（密码 424h）</span>':'';
+    var code=PWD[u]||((u.indexOf('wwaod.lanzouu.com/ig2OD4hmifgd')>=0)?'424h':'');
+    var pwd=code?'<span style="color:var(--warn)">（码 '+esc(code)+'）</span>':'';
     return '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+mark(host,terms)+'</a>'+pwd;
   }).join('<br>')+(urls.length>4?' <span style="color:var(--dim)">+'+(urls.length-4)+'</span>':'');
 }
