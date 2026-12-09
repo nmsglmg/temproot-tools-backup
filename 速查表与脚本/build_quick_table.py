@@ -562,6 +562,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .khead .kcode{font-size:11px;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
 .khead .ktoggle{margin-left:auto;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:5px 11px;background:var(--panel2);cursor:pointer}
 .khead .ktoggle:hover{color:var(--fg);border-color:var(--accent)}
+.kperiod{display:flex;gap:4px;margin-bottom:9px}
+.kperiod button{flex:1;font-size:11px;font-weight:600;color:var(--dim);border:1px solid var(--line);border-radius:7px;padding:5px 0;background:var(--panel2);cursor:pointer;transition:all .15s}
+.kperiod button:hover{color:var(--fg);border-color:var(--accent)}
+.kperiod button.on{color:#fff;background:var(--cve);border-color:var(--cve);font-weight:700}
 .kbody{padding:12px 15px 14px}
 .kpanel.collapsed .kbody{display:none}
 .kinfo{display:flex;gap:14px;flex-wrap:wrap;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12px;color:var(--dim);margin-bottom:9px}
@@ -586,6 +590,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   <span class="kick">行情 · 编年史</span>
   <span class="kt">可 Root 机型累积 K 线</span>
   <span class="kcode" id="kcode">—</span>
+  <span class="kperiod" id="kperiod">
+    <button type="button" data-p="day" class="on">日</button>
+    <button type="button" data-p="week">周</button>
+    <button type="button" data-p="month">月</button>
+  </span>
   <button class="ktoggle" id="ktoggle" type="button">收起 ▾</button>
 </div>
 <div class="kbody">
@@ -1061,30 +1070,62 @@ apply();
 /* ===== 内嵌 K 线行情面板（可 Root 机型累积，编年史收官版）===== */
 (function(){
   var KL=__KL__;
-  var C=KL.candles||[],N=C.length,TOTAL=KL.total||0;
+  var RAW=KL.candles||[],TOTAL=KL.total||0;
   var svg=document.getElementById('ksvg');if(!svg)return;
-  if(!N){document.getElementById('kcode').textContent='暂无数据';document.getElementById('kinfo').innerHTML='';return;}
+  if(!RAW.length){document.getElementById('kcode').textContent='暂无数据';document.getElementById('kinfo').innerHTML='';return;}
   var NS='http://www.w3.org/2000/svg';
   function el(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
   function add(t,a){var e=el(t,a);svg.appendChild(e);return e;}
-  var closes=C.map(function(x){return x.c});
-  function ma(n){return closes.map(function(_,i){return i<n-1?null:closes.slice(i-n+1,i+1).reduce(function(a,b){return a+b},0)/n})}
-  var MA={5:ma(5),10:ma(10),20:ma(20),60:ma(60)};
-  var vols=C.map(function(x){return x.v});
-  function vma(n){return vols.map(function(_,i){return i<n-1?null:vols.slice(i-n+1,i+1).reduce(function(a,b){return a+b},0)/n})}
-  var VMA={5:vma(5),10:vma(10)};
-  C.forEach(function(x,i){var prev=i>0?C[i-1].c:x.o;x.pct=prev?((x.c-prev)/prev*100):0;});
+  /* 分期聚合：累计值 o→末 c、区间新增合计 v、新增机型 l 拼接 */
+  function weekKey(s){var d=new Date(s+'T00:00:00Z'),day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);var t0=new Date(Date.UTC(d.getUTCFullYear(),0,1));return d.getUTCFullYear()+'-W'+(Math.round((d-t0)/(7*86400000))+1);}
+  function monthKey(s){return s.slice(0,7);}
+  function agg(rows,label,mode){
+    var o=rows[0].o,c=rows[rows.length-1].c,v=0,L=[];
+    rows.forEach(function(r){v+=r.v;(r.l||[]).forEach(function(x){L.push(x);});});
+    var last=rows[rows.length-1];
+    return {o:o,c:c,v:v,full:last.full,d:mode==='month'?label:last.d,l:L,pct:0};
+  }
+  function byKey(keyFn,mode){
+    var out=[],cur=null,lc=null;
+    RAW.forEach(function(r){var k=keyFn(r.full);
+      if(k!==lc){cur={rows:[],k:k};out.push(cur);lc=k;}cur.rows.push(r);});
+    return out.map(function(g){return agg(g.rows,g.k,mode);});
+  }
+  var SERIES={
+    day:RAW.slice(),
+    week:byKey(weekKey,'week'),
+    month:byKey(monthKey,'month')
+  };
+  var PERIOD='day',C=SERIES.day,N=C.length,i0=0,span=N;
+  var closes,MA,vols,VMA,vMax,vSqrt,yTop,STEP;
   var W0=1160,H0=470,m={l:8,r:56,t:54,b:64};
-  var PLOTW=W0-m.l-m.r,PLOTH=H0-m.t-m.b,VOLH=PLOTH*0.18,PRICEH=PLOTH-VOLH-10,maxCum=TOTAL||Math.max.apply(null,closes);
-  var yTop=Math.ceil(maxCum/50)*50;
+  var PLOTW=W0-m.l-m.r,PLOTH=H0-m.t-m.b,VOLH=PLOTH*0.18,PRICEH=PLOTH-VOLH-10;
   function tickStep(t){while(t*2<yTop)t*=2;while(t/2>=1&&t/2>=yTop/5)t/=2;return t;}
-  var STEP=tickStep(50);
-  var i0=0,span=N,slot=function(){return PLOTW/span};
+  function slot(){return PLOTW/span}
   function xAt(i){return m.l+((i-i0)+0.5)*slot()}
   function yP(c){return m.t+PRICEH-(PRICEH*(c/yTop))}
-  var vMax=Math.max.apply(null,vols.concat(1)),vSqrt=Math.sqrt(vMax);
   function yV(v){return H0-m.b-(VOLH*(Math.sqrt(v)/vSqrt)*0.9)}
   var MA20COL='#a78bfa';
+  var PERIODCFG={
+    day:{ma:[5,10,20],vlabel:'当天新增',hint:'当天新增'},
+    week:{ma:[3,5,10],vlabel:'当周新增',hint:'当周新增'},
+    month:{ma:[2,3],vlabel:'当月新增',hint:'当月新增'}
+  };
+  var MACOL={2:'#22d3ee',3:'#fbbf24',5:'#eaf1ff',10:'#f472b6',20:'#a78bfa'};
+  function recompute(){
+    C=SERIES[PERIOD];N=C.length;i0=0;span=N;
+    closes=C.map(function(x){return x.c});
+    vols=C.map(function(x){return x.v});
+    C.forEach(function(x,i){var prev=i>0?C[i-1].c:x.o;x.pct=prev?((x.c-prev)/prev*100):0;});
+    var ma=function(n){return closes.map(function(_,i){return i<n-1?null:closes.slice(i-n+1,i+1).reduce(function(a,b){return a+b},0)/n})};
+    var MAALL={2:ma(2),3:ma(3),5:ma(5),10:ma(10),20:ma(20),60:ma(60)};
+    MA={};PERIODCFG[PERIOD].ma.forEach(function(n){MA[n]=MAALL[n];});
+    var vma=function(n){return vols.map(function(_,i){return i<n-1?null:vols.slice(i-n+1,i+1).reduce(function(a,b){return a+b},0)/n})};
+    VMA={5:vma(5),10:vma(10)};
+    yTop=Math.ceil((TOTAL||Math.max.apply(null,closes))/50)*50;
+    STEP=tickStep(50);
+    vMax=Math.max.apply(null,vols.concat(1)),vSqrt=Math.sqrt(vMax);
+  }
   function draw(){
     svg.innerHTML='';
     var sw=slot();
@@ -1095,16 +1136,18 @@ apply();
     for(var i=st;i<en;i++){if(i%lblEvery===0){var x=xAt(i);add('line',{x1:x,x2:x,y1:m.t,y2:H0-m.b,stroke:'rgba(130,165,215,.07)','stroke-width':1});}}
     var vy=H0-m.b-VOLH;
     add('line',{x1:m.l,x2:W0-m.r,y1:vy,y2:vy,stroke:'rgba(130,165,215,.28)'});
-    add('text',{x:m.l+4,y:vy-4,fill:'#7689a6','font-size':9}).textContent='当天新增(台) · √刻度';
+    add('text',{x:m.l+4,y:vy-4,fill:'#7689a6','font-size':9}).textContent=PERIODCFG[PERIOD].vlabel+' · √刻度';
     var lastC=C[N-1].c,ly=yP(lastC);
     add('line',{x1:m.l,x2:W0-m.r,y1:ly,y2:ly,stroke:'#ff9e7a','stroke-width':1,'stroke-dasharray':'4 3',opacity:0.8});
     add('rect',{x:W0-m.r+2,y:ly-9,width:m.r-4,height:16,fill:'#ff9e7a'});
     add('text',{x:W0-m.r+m.r/2-2,y:ly+3,fill:'#fff','font-size':10,'text-anchor':'middle','font-weight':700}).textContent=lastC;
-    (function(){var arr=MA[20],d='',pen=false;
+    var maList=PERIODCFG[PERIOD].ma.slice().sort(function(a,b){return a-b;});
+    maList.forEach(function(nn){var arr=MA[nn],col=MACOL[nn]||'#a78bfa',d='',pen=false;
       for(var i=st;i<en;i++){if(arr[i]==null){pen=false;continue;}d+=(pen?' L ':' M ')+xAt(i)+' '+yP(arr[i]);pen=true;}
-      if(d)add('path',{d:d,fill:'none',stroke:MA20COL,'stroke-width':1.6,opacity:0.95});})();
-    var bw=Math.max(1,Math.min(20,sw*0.6));
+      if(d)add('path',{d:d,fill:'none',stroke:col,'stroke-width':nn>=20?1.6:1.2,opacity:nn>=20?0.95:0.85});});
+    var bw=Math.max(1,Math.min(56,sw*0.62));
     for(var i=st;i<en;i++){var c=C[i],x=xAt(i),up=c.c>=c.o,col=up?'#ff9e7a':'#77e0a8';
+      add('line',{x1:x,x2:x,y1:yP(c.o),y2:yP(c.c),stroke:col,'stroke-width':1});
       var vTop=yV(c.v),vBot=H0-m.b;
       add('rect',{x:x-bw/2,y:vTop,width:bw,height:Math.max(0,vBot-vTop),fill:col,opacity:0.7});
       var bt=Math.min(yP(c.o),yP(c.c)),bh=Math.max(1.5,Math.abs(yP(c.c)-yP(c.o)));
@@ -1112,11 +1155,12 @@ apply();
       if(sw>44&&c.v>0){add('text',{x:x,y:bt-5,fill:'#eaf1ff','font-size':8,'text-anchor':'middle','font-weight':700}).textContent='+'+c.v;}}
     for(var i=st;i<en;i++){if(i%lblEvery===0){var tx=xAt(i);
       add('text',{x:tx,y:H0-m.b+16,fill:'#7689a6','font-size':9,'text-anchor':'end',transform:'rotate(-45 '+tx+' '+(H0-m.b+16)+')'}).textContent=C[i].d;}}
-    var lx=m.l+8,gly=20;
-    add('text',{x:lx,y:gly,fill:MA20COL,'font-size':10,'font-weight':700}).textContent='MA20';
-    add('text',{x:lx+42,y:gly,fill:'#7689a6','font-size':10}).textContent='累积=机型总数 · 量=当天新增 · 虚线=最新';
+    var lx=m.l+8,gly=20,pg=PERIODCFG[PERIOD];
+    maList.forEach(function(nn){add('text',{x:lx,y:gly,fill:MACOL[nn]||'#a78bfa','font-size':10,'font-weight':700}).textContent='MA'+nn;lx+=42;});
+    add('text',{x:lx+4,y:gly,fill:'#7689a6','font-size':10}).textContent='累积=机型总数 · 量='+pg.hint+' · 虚线=最新';
     drawInfo(N-1);
-    document.getElementById('krange').textContent='拖动平移 · 滚轮缩放 · 悬停看当天新增机型（可视 '+C[Math.max(0,Math.floor(i0))].full+' ~ '+C[Math.min(N-1,Math.floor(i0+span))].full+'，'+Math.round(span)+' 天）';
+    var unit=PERIOD==='day'?'天':PERIOD==='week'?'周':'月';
+    document.getElementById('krange').textContent='日/周/月可切换 · 拖动平移 · 滚轮缩放 · 悬看新增机型（当前'+PERIODCFG[PERIOD].hint+'，可视 '+C[Math.max(0,Math.floor(i0))].full+' ~ '+C[Math.min(N-1,Math.floor(i0+span))].full+'，'+Math.round(span)+' '+unit+'）';
   }
   function drawInfo(i){
     var c=C[i],up=c.pct>=0,cls=up?'kup':'kdn',sign=up?'+':'';
@@ -1126,8 +1170,19 @@ apply();
       '<span>收 <b class="'+cls+'">'+c.c+'</b></span><span>涨幅 <b class="'+cls+'">'+sign+c.pct.toFixed(1)+'%</b></span>'+
       '<span>新增 <b class="'+cls+'">'+sign+c.v+'台</b></span><span class="kmu">累积 <b>'+c.c+'</b>台</span>';
   }
+  recompute();
   document.getElementById('kcode').textContent=TOTAL+'台 · '+(C[0].full||'')+' ~ '+C[N-1].full;
   draw();
+  /* 日/周/月 切换 */
+  var kperiod=document.getElementById('kperiod');
+  function switchPeriod(p){
+    if(p===PERIOD)return;PERIOD=p;
+    if(kperiod)[].forEach.call(kperiod.querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.p===p);});
+    recompute();
+    document.getElementById('kcode').textContent=TOTAL+'台 · '+(C[0].full||'')+' ~ '+C[N-1].full;
+    draw();
+  }
+  if(kperiod)kperiod.addEventListener('click',function(e){var b=e.target.closest('button');if(b){e.stopPropagation();switchPeriod(b.dataset.p);}});
   var wrap=document.getElementById('kwrap'),drag=null;
   wrap.addEventListener('mousedown',function(e){drag={mx:e.clientX,i0:i0};});
   window.addEventListener('mousemove',function(e){if(!drag)return;var di=-(e.clientX-drag.mx)/slot();i0=Math.max(-span*0.5,Math.min(N-span*0.5,drag.i0+di));draw();});
