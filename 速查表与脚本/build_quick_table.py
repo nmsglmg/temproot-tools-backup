@@ -104,7 +104,7 @@ def rows_of(table):
     return [[td for td in tr.find_all(['td', 'th'])] for tr in table.find_all('tr')]
 
 
-# 手雷提权（工具 4 / sec-7）的下载页：所有 DirtyFrag v1.17 适配行共用
+# 手雷提权（工具 4 / sec-7）的下载页：所有 DirtyFrag v1.18 适配行共用
 def section_links(sid):
     sec = soup.find('section', id=sid)
     return [a['href'] for a in sec.find_all('a', href=True) if a['href'].startswith('http')] if sec else []
@@ -174,7 +174,7 @@ for table in soup.find_all('table'):
         for r in data:
             status = cell(r, '状态')
             add(device=cell(r, '适配机型'), kernel=cell(r, '内核串'),
-                tool='手雷 / DFRoot（DirtyFrag v1.17）', cve='CVE-2026-43284',
+                tool='手雷 / DFRoot（DirtyFrag v1.18）', cve='CVE-2026-43284',
                 link=' '.join(DF_LINKS), note=status + ' · 下载页见工具 4',
                 source='忍者_神龟', kind='适配', sec=sec)
     elif head[:3] == ['内核', '构建尾号', '适配机型']:
@@ -1187,8 +1187,8 @@ html_out = (tpl.replace('__DATA__', data_json)
               .replace('__PHOTO_RULES__', rules_json)
               .replace('__KL__', kline_json))
 open(OUT, 'w', encoding='utf-8').write(html_out)
-df_rows = sum(1 for r in records if '忍者_神龟' in r['source'] and 'DirtyFrag v1.17' in r['tool'])
+df_rows = sum(1 for r in records if '忍者_神龟' in r['source'] and 'DirtyFrag v1.18' in r['tool'])
 print('records', len(records), 'with urls', sum(1 for r in records if r['urls']))
-print('DF v1.17 rows', df_rows, 'with urls', sum(1 for r in records if '忍者_神龟' in r['source'] and 'DirtyFrag v1.17' in r['tool'] and r['urls']))
+print('DF v1.18 rows', df_rows, 'with urls', sum(1 for r in records if '忍者_神龟' in r['source'] and 'DirtyFrag v1.18' in r['tool'] and r['urls']))
 print('DF links', DF_LINKS)
 print('size', len(html_out), '->', OUT)
