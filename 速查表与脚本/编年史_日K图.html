@@ -44,27 +44,29 @@ VMA[5]=vma(5);VMA[10]=vma(10);
 // 涨跌幅
 C.forEach((x,i)=>{const prev=i>0?C[i-1].c:x.o;x.pct=prev?((x.c-prev)/prev*100):0;});
 
-const W0=1160,H0=600,m={l:8,r:56,t:34,b:64};
+const W0=1160,H0=600,m={l:8,r:56,t:54,b:64};
 const svg=document.getElementById('svg'),NS='http://www.w3.org/2000/svg';
 const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
 const add=(t,a)=>{const e=el(t,a);svg.appendChild(e);return e;};
-const PLOTW=W0-m.l-m.r,PLOTH=H0-m.t-m.b,VOLH=PLOTH*0.2,PRICEH=PLOTH-VOLH-6;
-const maxCum=TOTAL;
+const PLOTW=W0-m.l-m.r,PLOTH=H0-m.t-m.b,VOLH=PLOTH*0.18,PRICEH=PLOTH-VOLH-10;
+const yTop=Math.ceil(TOTAL/50)*50;
+const STEP=(()=>{let t=50;while(t*2<yTop)t*=2;while(t/2>=1&&t/2>=yTop/5)t/=2;return t;})();
 let i0=0,span=N;
 const slot=()=>PLOTW/span;
 const xAt=i=>m.l+((i-i0)+0.5)*slot();
-function yP(c){return m.t+PRICEH-(PRICEH*(c/maxCum));}
-function yV(v){const mx=Math.max(...C.map(z=>z.v));return H0-m.b-(VOLH*(v/mx)*0.92);}
-const MASTYLE={5:['#ffffff','MA5'],10:['#fbbf24','MA10'],20:['#a78bfa','MA20'],60:['#22d3ee','MA60']};
+function yP(c){return m.t+PRICEH-(PRICEH*(c/yTop));}
+const vMax=Math.max(...C.map(z=>z.v),1),vSqrt=Math.sqrt(vMax);
+function yV(v){return H0-m.b-(VOLH*(Math.sqrt(v)/vSqrt)*0.9);}
+const MA20COL='#a78bfa';
 
 function draw(){
   svg.innerHTML='';
   const sw=slot();
-  // 网格+左价格轴
-  for(let g=0;g<=5;g++){
-    const yv=Math.round(maxCum*g/5),y=yP(yv);
+  // 网格+右价格轴（整数刻度）
+  for(let tv=0;tv<=yTop+0.5;tv+=STEP){
+    const y=yP(tv);
     add('line',{x1:m.l,x2:W0-m.r,y1:y,y2:y,stroke:'#1f2937','stroke-width':1});
-    add('text',{x:W0-m.r+6,y:y+4,fill:'#9ca3af','font-size':10}).textContent=yv;
+    add('text',{x:W0-m.r+6,y:y+4,fill:'#9ca3af','font-size':10}).textContent=tv;
   }
   // 竖网格
   const lblEvery=Math.max(1,Math.ceil(span/8));
@@ -76,58 +78,46 @@ function draw(){
   // 成交量区底
   const vy=H0-m.b-VOLH;
   add('line',{x1:m.l,x2:W0-m.r,y1:vy,y2:vy,stroke:'#30363d'});
-  add('text',{x:m.l+4,y:vy-4,fill:'#6b7280','font-size':9}).textContent='成交量(台)';
+  add('text',{x:m.l+4,y:vy-4,fill:'#6b7280','font-size':9}).textContent='当天新增(台) · √刻度';
   // 最新价虚线
   const lastC=C[N-1].c,ly=yP(lastC);
   add('line',{x1:m.l,x2:W0-m.r,y1:ly,y2:ly,stroke:'#f85149','stroke-width':1,'stroke-dasharray':'4 3',opacity:0.8});
   add('rect',{x:W0-m.r+2,y:ly-9,width:m.r-4,height:16,fill:'#f85149'});
   add('text',{x:W0-m.r+m.r/2-2,y:ly+3,fill:'#fff','font-size':10,'text-anchor':'middle','font-weight':700}).textContent=lastC;
-  // MA均线（主图）
-  for(const n of [60,20,10,5]){
-    const arr=MA[n],col=MASTYLE[n][0];let d='',pen=false;
+  // MA20（累计值尾部贴顶，多条会糊，只留一条）
+  (function(){
+    const arr=MA[20];let d='',pen=false;
     for(let i=st;i<en;i++){
       if(arr[i]==null){pen=false;continue;}
       d+=(pen?' L ':' M ')+xAt(i)+' '+yP(arr[i]);pen=true;
     }
-    if(d)add('path',{d,fill:'none',stroke:col,'stroke-width':1.2,opacity:0.9});
-  }
-  // 蜡烛+影线+成交量
-  const bw=Math.max(1,Math.min(22,sw*0.6));
+    if(d)add('path',{d,fill:'none',stroke:MA20COL,'stroke-width':1.6,opacity:0.95});
+  })();
+  // 蜡烛+成交量（累计值单调，去掉伪影影线，实体给最小可见高度）
+  const bw=Math.max(1,Math.min(20,sw*0.6));
   for(let i=st;i<en;i++){
     const c=C[i],x=xAt(i);
     const up=c.c>=c.o,col=up?'#f85149':'#3fb950';
-    // 影线
-    const rng=Math.abs(c.c-c.o),hi=Math.max(c.o,c.c)+rng*0.12,lo=Math.max(0,Math.min(c.o,c.c)-rng*0.12);
-    add('line',{x1:x,x2:x,y1:yP(hi),y2:yP(lo),stroke:col,'stroke-width':1});
-    // 成交量柱+量均线
+    // 成交量柱（√刻度，大小日都看得见）
     const vTop=yV(c.v),vBot=H0-m.b;
-    add('rect',{x:x-bw/2,y:vTop,width:bw,height:vBot-vTop,fill:col,opacity:0.75});
+    add('rect',{x:x-bw/2,y:vTop,width:bw,height:Math.max(0,vBot-vTop),fill:col,opacity:0.7});
     // 蜡烛body
-    const bt=Math.min(yP(c.o),yP(c.c)),bh=Math.max(1,Math.abs(yP(c.c)-yP(c.o)));
+    const bt=Math.min(yP(c.o),yP(c.c)),bh=Math.max(1.5,Math.abs(yP(c.c)-yP(c.o)));
     add('rect',{x:x-bw/2,y:bt,width:bw,height:bh,fill:col});
-    // 涨停/大跌标注（缩放够大时）
-    if(sw>28&&c.v>0){
+    // 当天新增标注（缩放够大时）
+    if(sw>44&&c.v>0){
       add('text',{x:x,y:bt-5,fill:'#e6edf3','font-size':8,'text-anchor':'middle','font-weight':700}).textContent='+'+c.v;
     }
-  }
-  // 量均线
-  for(const n of [5,10]){
-    const arr=VMA[n],col=n===5?'#ffffff':'#fbbf24';let d='',pen=false;
-    for(let i=st;i<en;i++){if(arr[i]==null){pen=false;continue;}d+=(pen?' L ':' M ')+xAt(i)+' '+yV(arr[i]);pen=true;}
-    if(d)add('path',{d,fill:'none',stroke:col,'stroke-width':1,opacity:0.8});
   }
   // X轴时间
   for(let i=st;i<en;i++){
     if(i%lblEvery===0){const tx=xAt(i);
       add('text',{x:tx,y:H0-m.b+16,fill:'#9ca3af','font-size':9,'text-anchor':'end',transform:`rotate(-45 ${tx} ${H0-m.b+16})`}).textContent=C[i].d;}
   }
-  // MA图例（主图左上）
-  let lx=m.l+8;const gly=m.t+12;
-  for(const n of [5,10,20,60]){
-    const t=add('text',{x:lx,y:gly,fill:MASTYLE[n][0],'font-size':10});t.textContent=`MA${n}:${MA[n][N-1]!=null?MA[n][N-1].toFixed(1):'-'}`;
-    lx+=62;
-  }
-  add('text',{x:lx+8,y:gly,fill:'#8b949e','font-size':10}).textContent='累积=机型总数 量=当天新增';
+  // 图例（主图左上）
+  let lx=m.l+8;const gly=20;
+  add('text',{x:lx,y:gly,fill:MA20COL,'font-size':10,'font-weight':700}).textContent='MA20';
+  add('text',{x:lx+42,y:gly,fill:'#8b949e','font-size':10}).textContent='累积=机型总数 · 量=当天新增 · 虚线=最新';
   drawInfo(N-1);
   document.getElementById('range').textContent=`可视 ${C[Math.max(0,Math.floor(i0))].full} ~ ${C[Math.min(N-1,Math.floor(i0+span))].full}（${Math.round(span)}天）`;
 }
