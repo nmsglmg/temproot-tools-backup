@@ -595,6 +595,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
     <button type="button" data-p="week">周</button>
     <button type="button" data-p="month">月</button>
   </span>
+  <span class="kver" id="kver"></span>
   <button class="ktoggle" id="ktoggle" type="button">收起 ▾</button>
 </div>
 <div class="kbody">
