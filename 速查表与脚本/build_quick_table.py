@@ -431,6 +431,41 @@ for r in records:
     if PLACEHOLDER.match(r['device']) or (not re.search(r'[A-Za-z\u4e00-\u9fa5]{2,}\d|[A-Za-z]{3,}', r['device']) and '多机型' in r['device']):
         r['device'] = '多机型（按内核匹配，未列具体机型）'
 
+# ---- 作者主页映射：仅挂已精确核实 uid 的酷安作者；无酷安主页但有开源仓库的挂 GitHub ----
+# 核实方式：酷安搜索 type=user 精确匹配用户名；R鑫/ColdWindy 由私信/动态 uid 直接确认。
+AUTHOR_HOME = {
+    '忍者_神龟': 'https://www.coolapk.com/u/42115602',
+    '细节kmi': 'https://www.coolapk.com/u/44504488',
+    '小宛2026': 'https://www.coolapk.com/u/1190416',
+    '网盘专员': 'https://www.coolapk.com/u/44402286',
+    '时念提权': 'https://www.coolapk.com/u/28900464',
+    '风易冷': 'https://www.coolapk.com/u/41576374',
+    '吴月': 'https://www.coolapk.com/u/11721652',
+    '熊稿玩机带练': 'https://www.coolapk.com/u/2523768',
+    'R鑫他居然': 'https://www.coolapk.com/u/2286959',
+    'ColdWindy冷风': 'https://www.coolapk.com/u/23347323',
+    'NKU100': 'https://www.coolapk.com/u/0',  # 占位，下行用 GitHub 覆盖
+}
+AUTHOR_HOME['NKU100'] = 'https://github.com/NKU100'
+author_n = 0
+for r in records:
+    src = str(r.get('source', ''))
+    base = src.replace('(关注)', '').strip()
+    url = AUTHOR_HOME.get(src) or AUTHOR_HOME.get(base)
+    if not url:
+        # note 里点名的作者（source 被归一成"酷安实测帖"的情况）
+        blob = str(r.get('note', ''))
+        for name, u in AUTHOR_HOME.items():
+            if name in blob:
+                url = u
+                base = name
+                break
+    if url:
+        r['author'] = base
+        r['authorUrl'] = url
+        author_n += 1
+print('author home attached', author_n)
+
 data_json = json.dumps(records, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 
 # K 线数据（可 Root 机型累积，编年史收官版）——内嵌到速查表顶部
@@ -499,7 +534,7 @@ button.icon{min-width:38px;padding:9px 10px}
 body.light .thumb .ph{color:rgba(20,40,80,.2)}
 .photocap{position:absolute;z-index:2;right:8px;bottom:7px;font-size:9.5px;color:var(--dim);background:rgba(6,12,22,.5);padding:2px 6px;border-radius:5px}
 body.light .photocap{background:rgba(255,255,255,.82)}
-.cardbody{padding:11px 13px 12px}
+.cardbody{padding:11px 13px 12px} .cauthor{display:inline-block;margin-top:7px;font-size:11px;color:var(--accent);text-decoration:none;opacity:.85} .cauthor:hover{opacity:1;text-decoration:underline}
 .cardhead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .cardtitle{font-size:14px;font-weight:700;line-height:1.35;color:var(--fg)}
 .cardmeta{font-size:11px;color:var(--muted);white-space:nowrap}
@@ -607,7 +642,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 </div>
 <div id="ktip"></div>
 <div class="stats">
-  <div class="stat"><b id="sDev">—</b>机型</div><div class="stat"><b id="sTool">—</b>工具</div><div class="stat"><b id="sRec">—</b>条记录</div><div class="stat"><b id="sCve">—</b>个 CVE</div><div class="stat"><b id="sLink">—</b>条带链接</div><div class="stat stat-hit" id="statHit" style="display:none">👁 <b id="sHits">—</b>次访问</div>
+  <div class="stat" title="仅统计具体机型，不含泛称/范围标签"><b id="sDev">—</b>机型</div><div class="stat" title="vivo全系/欧加系/内核系等范围标签，不计入机型数"><b id="sRange">—</b>范围标签</div><div class="stat"><b id="sTool">—</b>工具</div><div class="stat"><b id="sRec">—</b>条记录</div><div class="stat"><b id="sCve">—</b>个 CVE</div><div class="stat"><b id="sLink">—</b>条带链接</div><div class="stat stat-hit" id="statHit" style="display:none">👁 <b id="sHits">—</b>次访问</div>
 </div>
 <div class="notice">📌 <b>来源说明</b>：本表整理自酷安公开动态。标注「<b>原帖无公开直链</b>」的工具，原作者只在 <b>QQ 群 / 评论区 / 私信</b> 分发，本站链接为社区备份包，<b>并非作者官方发布</b>。下载请自行核验安全性与版本匹配，风险自负；版权归各原作者所有，若有不妥还请原作者莫怪、联系删除。机型图片来自 Wikimedia Commons / Openverse 等开放图源，以及中关村在线（ZOL）产品资料页；「图源 ZOL」的图片版权归厂商/中关村在线所有，仅作机型识别参考，如涉侵权请联系删除。其余图片版权归各摄影者，图源见卡片角标与详情；未找到合适真机图的机型显示占位图。原帖均在酷安话题 <b>#临时root免解BL锁#</b> 下可搜到。</div>
 <div class="about">
@@ -830,7 +865,7 @@ var DEV={};
 DATA.forEach(function(r,i){
   splitDevices(r.device).forEach(function(d){
     var k=norm(d)||'(未标机型)';
-    if(!DEV[k])DEV[k]={key:k,name:d,brand:deviceBrand(d,i),idx:[],kernels:[],kf:[],cves:[],tools:[],urls:[],sources:[],notes:[],kinds:[],models:[],systems:[]};
+    if(!DEV[k])DEV[k]={key:k,name:d,brand:deviceBrand(d,i),idx:[],kernels:[],kf:[],cves:[],tools:[],urls:[],sources:[],notes:[],kinds:[],models:[],systems:[],authorMap:{}};
     var g=DEV[k];g.idx.push(i);
     String(r.kernel||'').split(/\s*\/\s*/).forEach(function(x){x=x.trim();if(x&&g.kernels.indexOf(x)<0)g.kernels.push(x)});
     arr(r.kf).forEach(function(x){if(g.kf.indexOf(x)<0)g.kf.push(x)});
@@ -840,6 +875,7 @@ DATA.forEach(function(r,i){
     [['sources',r.source],['notes',r.note],['kinds',r.kind],['models',r.model],['systems',r.system]].forEach(function(p){
       if(p[1]&&g[p[0]].indexOf(String(p[1]))<0)g[p[0]].push(String(p[1]));
     });
+    if(r.authorUrl){var an=r.author||r.source;g.authorMap[an]=r.authorUrl;if(g.sources.indexOf(an)<0)g.sources.push(an)};
   });
 });
 /* 工具索引 */
@@ -860,6 +896,10 @@ DATA.forEach(function(r,i){
   });
 });
 var DEVS=Object.keys(DEV).map(function(k){return DEV[k]}).sort(function(a,b){return brandRank(a.brand)-brandRank(b.brand)||a.name.localeCompare(b.name,'zh')});
+/* 泛称/范围标签判定（与K线口径一致：不计入具体机型数，但仍保留在卡片中可查） */
+function isRangeDev(n){return /多机型|全系|通用|等$|范围|系$|系列$|内核|系统|版本|官方|理论上|按|欧加系|占位|未列|未测|候选|见包|内置/i.test(n)}
+var DEVS_REAL=DEVS.filter(function(g){return !isRangeDev(g.name)});
+var DEVS_RANGE=DEVS.filter(function(g){return isRangeDev(g.name)});
 var TOOLS=Object.keys(TOOL).map(function(k){return TOOL[k]});
 /* 有真实机型时隐藏「多机型」占位设备 */
 TOOLS.forEach(function(g){
@@ -871,7 +911,8 @@ function pseudoTool(n){return /^(未标注工具|同上|11月28日新增机型�
 TOOLS.sort(function(a,b){
   return pseudoTool(a.name)-pseudoTool(b.name)||b.devices.length-a.devices.length||a.name.localeCompare(b.name,'zh');
 });
-$('#sDev').textContent=DEVS.length;
+$('#sDev').textContent=DEVS_REAL.length;
+$('#sRange').textContent=DEVS_RANGE.length;
 $('#sTool').textContent=TOOLS.length;
 $('#sRec').textContent=DATA.length;
 $('#sCve').textContent=uniq(DATA.reduce(function(a,r){return a.concat(arr(r.cve))},[])).length;
@@ -911,7 +952,7 @@ function match(r,terms){
     if(ds.indexOf(fbrand.value)<0)return false;
   }
   if(!terms.length)return true;
-  var hay=norm([r.device,r.model,r.system,r.kernel,r.tool,r.link,r.note,r.source,r.kind,arr(r.cve).join(' '),arr(r.kf).join(' ')].join(' '));
+  var hay=norm([r.device,r.model,r.system,r.kernel,r.tool,r.link,r.note,r.source,r.author||'',r.kind,arr(r.cve).join(' '),arr(r.kf).join(' ')].join(' '));
   return terms.every(function(t){return hay.indexOf(t)>=0});
 }
 function tag(s,cls,terms){return '<span class="tag '+cls+'">'+mark(s,terms||[])+'</span>'}
@@ -919,7 +960,17 @@ function noteCell(r,terms){
   var t=String(r.note||''),flag='';
   var m=t.match(/^(⚠️ 原帖无公开直链（[^）]*获取）)/);
   if(m){flag=tag(m[1],'t-nodirect',terms);t=t.slice(m[0].length).replace(/^\s*·\s*/,'')}
-  return flag+(r.source?mark(r.source+' · ',terms):'')+mark(t,terms);
+  var src;
+  if(r.authorUrl){src='<a href="'+esc(r.authorUrl)+'" target="_blank" rel="noopener" title="作者主页">'+mark(r.author||r.source,terms)+'↗</a>'}
+  else{src=r.source?mark(r.source,terms):''}
+  return flag+(src?src+' · ':'')+mark(t,terms);
+}
+function sourceCell(g,terms){
+  var ss=uniq(g.sources),am=g.authorMap||{};
+  var linked=ss.filter(function(s){return !!am[s]});
+  var plain=ss.filter(function(s){return !am[s]});
+  var pick=linked.concat(plain).slice(0,3);
+  return pick.map(function(s){return am[s]?'<a href="'+esc(am[s])+'" target="_blank" rel="noopener" title="作者主页">'+mark(s,terms)+'↗</a>':mark(s,terms)}).join('、')||'';
 }
 function linkCell(urls,terms){
   if(!urls||!urls.length)return '—';
@@ -949,7 +1000,7 @@ function showDevice(key){
     '<div class="dsec"><h3>支持的工具 / 软件</h3><p>'+(g.tools.map(function(t){return tag(t,'t-tool')}).join('')||'—')+'</p></div>'+
     '<div class="dsec"><h3>机型 × 内核 × 漏洞 × 下载（'+g.idx.length+' 条）</h3><div style="overflow:auto"><table><thead><tr><th>内核（uname -r）</th><th>工具</th><th>漏洞</th><th>下载</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'+
     '<div class="dsec"><h3>全部下载链接</h3>'+detailLinks(g.urls)+'</div>'+
-    '<div class="dsec"><h3>来源 / 备注</h3><p style="color:var(--dim)">'+esc(uniq(g.sources).join('、')||'—')+'</p><p style="color:var(--dim);font-size:12px">'+esc(uniq(g.notes).slice(0,6).join('；')||'—')+'</p></div>';
+    '<div class="dsec"><h3>来源 / 备注</h3><p style="color:var(--dim)">'+sourceCell(g,[])+'</p><p style="color:var(--dim);font-size:12px">'+esc(uniq(g.notes).slice(0,6).join('；')||'—')+'</p></div>';
   openDrawer();
 }
 function showTool(key){
@@ -989,10 +1040,12 @@ var HEAD={
 function cardHTML(g,terms){
   var cves=g.cves.slice(0,3).map(function(c){return tag(c,'t-cve',terms)}).join('')||'<span style="color:var(--muted);font-size:11px">未标漏洞</span>';
   var tools=g.tools.slice(0,3).map(function(t){return '<span class="tag t-tool">'+mark(t,terms)+'</span>'}).join('')||'<span style="color:var(--muted);font-size:11px">见记录</span>';
+  var am=g.authorMap||{},aks=Object.keys(am);
+  var au=aks.length?'<a class="cauthor" href="'+esc(am[aks[0]])+'" target="_blank" rel="noopener" title="作者主页：'+esc(aks[0])+'">👤 '+esc(aks[0])+'↗</a>':'';
   return '<article class="devcard" data-type="dev" data-key="'+esc(g.key)+'">'+thumbHTML(g)+
     '<div class="cardbody"><div class="cardhead"><div class="cardtitle">'+mark(g.name,terms)+'</div><div class="cardmeta">'+esc(g.brand)+'</div></div>'+
     '<div class="cardchips">'+cves+tools+'</div>'+
-    '<div class="cardfoot"><span>内核 <b>'+g.kernels.length+'</b></span><span>工具 <b>'+g.tools.length+'</b></span><span>链接 <b>'+g.urls.length+'</b></span></div></div></article>';
+    '<div class="cardfoot"><span>内核 <b>'+g.kernels.length+'</b></span><span>工具 <b>'+g.tools.length+'</b></span><span>链接 <b>'+g.urls.length+'</b></span></div>'+au+'</div></article>';
 }
 function apply(){
   var terms=[norm(q.value)].concat(q.value.trim().toLowerCase().split(/\s+/).map(norm)).filter(Boolean);
@@ -1013,7 +1066,9 @@ function apply(){
   $('#compact').style.display=view==='device'?'inline-block':'none';
   $('#compact').textContent=compact?'▦ 卡片':'▤ 表格';
   $('#thead').innerHTML=HEAD[view];
-  $('#count').innerHTML='显示 <b>'+rows.length+'</b> / '+src.length+' 个'+(view==='device'?'机型':view==='tool'?'工具':'记录')+' · 共 '+DATA.length+' 条原始记录';
+  var cntLabel=view==='device'?'具体机型':view==='tool'?'工具':'记录';
+  var cntExtra=(view==='device'&&DEVS_RANGE.length)?' · 另 '+DEVS_RANGE.length+' 个范围标签（vivo全系/欧加系/内核系等，不计入机型）':'';
+  $('#count').innerHTML='显示 <b>'+rows.length+'</b> / '+(view==='device'?DEVS_REAL.length:src.length)+' 个'+cntLabel+' · 共 '+DATA.length+' 条原始记录'+cntExtra;
   $('#empty').style.display=rows.length?'none':'block';
   if(cardMode){
     $('#cards').innerHTML=rows.map(function(g){return cardHTML(g,terms)}).join('');
@@ -1024,7 +1079,7 @@ function apply(){
       out+='<tr><td class="dev"><button class="hit" data-type="dev" data-key="'+esc(g.key)+'">'+mark(g.name,terms)+'</button></td>'+
         '<td class="kern">'+kernCell(g.kernels,terms,10)+'</td><td>'+(g.cves.map(function(c){return tag(c,'t-cve',terms)}).join('')||'—')+'</td>'+
         '<td class="tools-cell">'+(g.tools.map(function(t){return '<button class="tag t-tool hit" data-type="tool" data-key="'+esc(norm(t))+'">'+mark(t,terms)+'</button>'}).join('')||'—')+'</td>'+
-        '<td class="link">'+linkCell(g.urls,terms)+'</td><td class="note">'+mark(uniq(g.sources).slice(0,3).join('、'),terms)+'</td></tr>';
+        '<td class="link">'+linkCell(g.urls,terms)+'</td><td class="note">'+sourceCell(g,terms)+'</td></tr>';
     });
     tb.innerHTML=out;
   }else if(view==='tool'){
@@ -1036,7 +1091,7 @@ function apply(){
       }).join('')+'</div>';
       return '<tr><td class="tools-cell"><button class="hit" data-type="tool" data-key="'+esc(g.key)+'">'+mark(g.name,terms)+'</button></td>'+
         '<td class="dev">'+prev+'</td><td><b>'+g.devices.length+'</b></td><td>'+g.kernels.length+'</td><td>'+(g.cves.map(function(c){return tag(c,'t-cve',terms)}).join('')||'—')+'</td>'+
-        '<td class="link">'+linkCell(g.urls,terms)+'</td><td class="note">'+mark(uniq(g.sources).slice(0,3).join('、'),terms)+'</td></tr>';
+        '<td class="link">'+linkCell(g.urls,terms)+'</td><td class="note">'+sourceCell(g,terms)+'</td></tr>';
     }).join('');
   }else{
     tb.innerHTML=rows.map(function(r){
