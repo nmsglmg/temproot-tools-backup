@@ -20,7 +20,11 @@ description: 酷安临时root数据 -> 核验 -> 速查表 -> Cloudflare Pages �
 | `wf_scan.py` | 第 1-2 步：采集 + 筛选 + 生成核验清单 |
 | `wf_apply.py` | 第 3 步：把核验通过的记录写入汇总 HTML |
 | `wf_deploy.py` | 第 4-5 步：重建 + 校验 + 部署 + 备份 |
-| `build_quick_table.py` | 从汇总 HTML 抽取记录生成速查表（生成器，勿手改产物） |
+| `build_quick_table.py` | 从汇总 HTML 抽取记录生成速查表（生成器，勿手改产物）；会读取 `device_images.json` 注入图片映射 |
+| `fetch_device_images.py` | 从 Wikimedia Commons 抓机型缩略图，Commons 漏检时回退 Openverse（仅 CC0/PDM/BY/BY-SA），生成 `device_images.json` + `photos/`；抓不到就留占位图 |
+| `zol_device_images.py` | 从中关村在线补抓机型官方产品图（品牌目录→详情页→800x600 落盘）。⚠️ ZOL 图非开放许可，版权归厂商/ZOL，页面已标注来源；型号匹配用全名精确比对（防 K70/至尊版错配），品牌名用 ZOL 实际叫法（红米/Moto/真我） |
+| `counter-worker/` | 访问计数器：Cloudflare Worker + KV（temproot-counter.903241935.workers.dev，`/hit` 自增、`/count` 只读，CORS 全开）。页面页脚调用。改代码后 `cd counter-worker && wrangler deploy`，KV id 已写死在 wrangler.toml |
+| `device_images.json` / `photos/` | 机型图片索引与本地图片。`wf_deploy.py` 会一起复制到 `deploy-site/` 和 GitHub 备份 |
 | `酷安临时root案例与工具汇总.html` | 数据源（唯一真相源） |
 | `临时root机型工具速查表.html` | 生成产物 |
 | `wf_review/candidates.json` | 本次采集的结构化候选 |
@@ -123,6 +127,9 @@ python wf_deploy.py
 - **只部署不推 GitHub**：`python wf_deploy.py --skip-git`
 - **维护关注作者**：编辑 `wf_review/watch_authors.json` 的 `names` 数组；用户说「关注作者加 XXX / 删 XXX」时直接改。
 - **改时间窗**：`--hours 12` / `--hours 48` 等。
+- **刷新机型图片**：`python fetch_device_images.py`；只抓开放许可图源（Commons + Openverse）并本地保存，页面按机型别名自动匹配。替换某张图用 `python fetch_device_images.py --refresh slug1,slug2`。图片全部用 `loading=lazy` + `decoding=async`，卡片还有 `content-visibility:auto`，不会一次性拉 200 多张图。新增机型图片时在脚本 `CANDIDATES` 里加 `(slug, 查询词, 别名正则)`，抓到后正常走 `wf_deploy.py` 即可。
+- **ZOL 补图**：开放图源搜不到的国产机型（一加 Ace/iQOO/真我/红米 等）用 `python zol_device_images.py` 从中关村在线抓官方产品图；ZOL 图版权属厂商/ZOL，页面来源说明已声明「仅供识别参考、侵删」。新机型在脚本 `TARGETS` 里加 `(slug, (品牌关键词列表, 机型名候选列表))`，品牌页只翻前 3 页，POCO 等未收录品牌会 MISS。当前 30 款机型有真机图（15 ZOL + 15 开放许可）。
+- **页面 UI**：机型视图默认卡片（带图片/占位图），`▤ 表格` 可切紧凑表格；`◐ 主题` 切换深浅色并记忆。不要直接手改 `临时root机型工具速查表.html`，改 `build_quick_table.py` 里的模板。
 - **线上验证**：`curl -s https://temproot-lookup.pages.dev/ | python -c "..."` 核对记录数与本地一致。
 
 ## 环境要点

@@ -20,12 +20,17 @@ SRC_HTML = os.path.join(ROOT, '临时root机型工具速查表.html')
 BUILD = os.path.join(ROOT, 'build_quick_table.py')
 SITE_DIR = os.path.join(ROOT, 'deploy-site')
 SITE_INDEX = os.path.join(SITE_DIR, 'index.html')
+PHOTO_DIR = os.path.join(ROOT, 'photos')
+SITE_PHOTOS = os.path.join(SITE_DIR, 'photos')
 WRANGLER = os.path.join(ROOT, '.deploy-tools', 'node_modules', '.bin', 'wrangler.cmd')
 BACKUP = os.path.join(ROOT, 'temproot-backup')
 BACKUP_DIR = os.path.join(BACKUP, '速查表与脚本')
 PROJECT = 'temproot-lookup'
 URL = 'https://%s.pages.dev/' % PROJECT
 STATS = os.path.join(ROOT, 'wf_review', 'last_stats.json')
+KLINE_SRC = os.path.join(ROOT, '编年史_日K图.html')
+KLINE_SITE = os.path.join(SITE_DIR, 'kline.html')
+KLINE_BACKUP = os.path.join(BACKUP_DIR, '编年史_日K图.html')
 
 
 def run(cmd, cwd=None, capture=False):
@@ -46,6 +51,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--skip-git', action='store_true')
+    ap.add_argument('--allow-decrease', action='store_true',
+                    help='允许记录数比上次减少（有意剔除时放行，跳过误删保护）')
     args = ap.parse_args()
 
     print('=== 1/5 重建速查表 ===')
@@ -69,7 +76,10 @@ def main():
         except Exception:
             pass
     if prev and n < prev:
-        raise SystemExit('校验失败：记录数从 %d 减少到 %d，疑似误删' % (prev, n))
+        if args.allow_decrease:
+            print('  记录数 %d -> %d，已 --allow-decrease 放行（有意剔除）' % (prev, n))
+        else:
+            raise SystemExit('校验失败：记录数从 %d 减少到 %d，疑似误删（确属有意剔除请加 --allow-decrease）' % (prev, n))
 
     if nlink != n:
         missing = [r.get('device', '')[:30] for r in data if not r.get('urls')]
@@ -103,6 +113,28 @@ def main():
     os.makedirs(SITE_DIR, exist_ok=True)
     shutil.copy2(SRC_HTML, SITE_INDEX)
     print('  ->', SITE_INDEX)
+    if os.path.isdir(PHOTO_DIR):
+        used = set()
+        img_json = os.path.join(ROOT, 'device_images.json')
+        if os.path.exists(img_json):
+            try:
+                used = {v.get('file') for v in json.load(open(img_json, encoding='utf-8')).values() if v.get('file')}
+            except Exception:
+                pass
+        if os.path.isdir(SITE_PHOTOS):
+            shutil.rmtree(SITE_PHOTOS)
+        os.makedirs(SITE_PHOTOS, exist_ok=True)
+        for fn in sorted(used):
+            src = os.path.join(PHOTO_DIR, fn)
+            if os.path.exists(src) and os.path.getsize(src) > 0:
+                shutil.copy2(src, os.path.join(SITE_PHOTOS, fn))
+        print('  ->', SITE_PHOTOS, '(%d files)' % len(os.listdir(SITE_PHOTOS)))
+
+    if os.path.exists(KLINE_SRC):
+        shutil.copy2(KLINE_SRC, KLINE_SITE)
+        print('  ->', KLINE_SITE)
+    else:
+        print('  警告：找不到 K 线页源文件 %s（跳过，线上沿用旧版）' % KLINE_SRC)
 
     print('=== 4/5 部署 Cloudflare Pages ===')
     if not os.path.exists(WRANGLER):
@@ -115,6 +147,27 @@ def main():
     if not args.skip_git:
         shutil.copy2(SRC_HTML, os.path.join(BACKUP_DIR, '临时root机型工具速查表.html'))
         shutil.copy2(BUILD, os.path.join(BACKUP_DIR, 'build_quick_table.py'))
+        if os.path.exists(KLINE_SRC):
+            shutil.copy2(KLINE_SRC, KLINE_BACKUP)
+        for extra in ('device_images.json', 'fetch_device_images.py', 'zol_device_images.py'):
+            src = os.path.join(ROOT, extra)
+            if os.path.exists(src):
+                shutil.copy2(src, os.path.join(BACKUP_DIR, extra))
+        counter_src = os.path.join(ROOT, 'counter-worker')
+        counter_dst = os.path.join(BACKUP_DIR, 'counter-worker')
+        if os.path.isdir(counter_src):
+            if os.path.isdir(counter_dst):
+                shutil.rmtree(counter_dst)
+            shutil.copytree(counter_src, counter_dst)
+        if os.path.isdir(PHOTO_DIR):
+            dst = os.path.join(BACKUP_DIR, 'photos')
+            if os.path.isdir(dst):
+                shutil.rmtree(dst)
+            os.makedirs(dst, exist_ok=True)
+            for fn in sorted(used):
+                src = os.path.join(PHOTO_DIR, fn)
+                if os.path.exists(src) and os.path.getsize(src) > 0:
+                    shutil.copy2(src, os.path.join(dst, fn))
         msg = 'Update quick table %s (%d records)' % (datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), n)
         run(['git', 'add', '速查表与脚本/'], cwd=BACKUP)
         run(['git', 'commit', '-m', msg], cwd=BACKUP)

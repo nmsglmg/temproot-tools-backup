@@ -1,0 +1,479 @@
+[
+ {
+  "device": "荣耀 200 / 荣耀 Magic5 Pro",
+  "tool": "HOneClick v2.1-beta3",
+  "kernel": "5.15.194,6.1.157",
+  "cve": "",
+  "link": "https://github.com/superboyyy/HOneClick/releases/tag/v2.1-beta3",
+  "note": "修复麦克风问题，修复 6.1.157 与 5.15.194 内核问题",
+  "source": "熠寻"
+ },
+ {
+  "device": "vivo X70 Pro+（V2145A / PD2145）",
+  "tool": "GhostLock 5.4 一键工具箱（内置 Shizuku + KSU）",
+  "kernel": "5.4.281-qgki-ga69bcfb1ab0c",
+  "cve": "",
+  "link": "https://github.com/qunbot/ghostlock54-OPPO-Reno7-5G",
+  "note": "固件 PD2145_A_8.9.3 / Android 14，须升到系统最高版本；先执行 ghostlock54 再加载 kernelsu_vivo.ko，约 1 秒完成；参考开源项目 qunbot/ghostlock54-OPPO-Reno7-5G",
+  "source": "小白9524"
+ },
+ {
+  "device": "三星 Galaxy S25 Ultra 国行（S9380 / OneUI 9.0）",
+  "tool": "GhostSam 新增 CVE-2026-143204 提权（脱离无线调试）",
+  "kernel": "",
+  "cve": "CVE-2026-143204",
+  "link": "https://drive.uc.cn/s/39801a3b31624?public=1",
+  "note": "适配国行最新 OneUI9.0，在 KernelSU 基础上添加 KSU-next / SukiSU Nova 载荷；内存态 root 不写分区，提权时间较长，仅 S9380 最新系统实测",
+  "source": "RealB6o"
+ },
+ {
+  "device": "通用（免解 BL）",
+  "tool": "Shark-en（Shark 开源英文分支）",
+  "kernel": "按完整 uname -r 匹配",
+  "cve": "",
+  "link": "https://github.com/kpgc10kai/Shark-en",
+  "note": "配合 Shizuku / Stellar 一键临时 Root 并加载 LKM，支持 KSU / KSU-Next / BakaSU / SukiSU Ultra / Nova；蓝奏密码 i8aa；切勿写分区或刷改分区模块",
+  "source": "anything1346"
+ },
+ {
+  "device": "华为 nova 6 4G（WLZ-AL10）",
+  "tool": "novaroot 初版 + CVE-2026-98260-for-nova6",
+  "kernel": "",
+  "cve": "CVE-2026-98260",
+  "link": "https://github.com/sofa7320/novaroot",
+  "note": "仅 HarmonyOS 4.2.0.121，低于此版本可能无法用；novaroot 暂不开源，漏洞研究仓库 https://github.com/sofa7320/CVE-2026-98260-for-nova6",
+  "source": "SOFA沙发"
+ },
+ {
+  "device": "华为 nova 6 5G（WLZ-AN00）",
+  "tool": "KernelSU-WLZ-AN00 临时 Root 开源方案",
+  "kernel": "",
+  "cve": "CVE-2026-43499",
+  "link": "https://github.com/kknong/KernelSU-WLZ-AN00",
+  "note": "实现 KernelSU + ZygiskNext + LSPosed；不支持 nova 6 4G（偏移量不同）；#39 寻门探路亦实测跑通",
+  "source": "kknong"
+ },
+ {
+  "device": "vivo Y77（最新版）",
+  "tool": "vivo Y77 最新版 98260 一键提权工具（基于 Sesame 适配）",
+  "kernel": "",
+  "cve": "CVE-2026-98260",
+  "link": "https://pan.quark.cn/s/045456b0002d",
+  "note": "需 Shizuku，包内附 Shizuku + KernelSU；极速提权高成功率",
+  "source": "散花神木"
+ },
+ {
+  "device": "vivo / iQOO（OriginOS 7，iQOO 15 / vivo X300 Pro 等）",
+  "tool": "蓝心工具箱 v0.1.0（内置临时 Root）",
+  "kernel": "3 个内核版本",
+  "cve": "",
+  "link": "https://pan.quark.cn/s/5cb75e32c1d4",
+  "note": "自动检测内核适配状态，重启失效；全部功能需 Root；备用链 https://pan.xunlei.com/s/VP9bwJx1DgNCvxK0j-s9-6cqA1?pwd=pp3y#",
+  "source": "蓝心探秘"
+ },
+ {
+  "device": "华为 nova 7（JEF-AN00）",
+  "tool": "JEF-Nova7-Exploit 提权载荷源码开源",
+  "kernel": "5.10.43",
+  "cve": "CVE-2026-43499",
+  "link": "https://github.com/466pdx/JEF-Nova7-Exploit",
+  "note": "HarmonyOS 4.2.0.121，内存级临时 root 免解锁不刷分区；仅开源载荷源码（实验版），不含一键 App/脚本/二进制",
+  "source": "派大星466"
+ },
+ {
+  "device": "欧加系 + 蓝厂（5系/6系内核）",
+  "tool": "走马提权 v1.21.77（修复版引擎 2）",
+  "kernel": "5系,6系",
+  "cve": "",
+  "link": "https://pan.baidu.com/s/1t9Ra6uCiYWiA8xSy4RRTgQ?pwd=vbz7",
+  "note": "欧真加已适配机型成功率提升至 90%，蓝厂机型优化部分 bug；同版本另适配 iQOO Neo10 / vivoPad3Pro / iQOO Z9 Turbo / Z9 Turbo+",
+  "source": "落叶守护爱"
+ },
+ {
+  "device": "华为 Mate 20 Pro（LYA-AL100）",
+  "tool": "lya-ghostlock 一键临时 root + SukiSU 激活",
+  "kernel": "4.14.116",
+  "cve": "",
+  "link": "https://github.com/chenxi-Eumenides/lya-ghostlock",
+  "note": "系统 4.0.0.121，无需任何前置权限，支持开机自动提权；蓝奏 https://wwbmf.lanzoul.com/b00zz8379e 密码 evwu；附带适配文档",
+  "source": "cx_Eumenides"
+ },
+ {
+  "device": "vivo / iQOO 90 款（X100/X200/X300、iQOO 11-15、Neo8-12、Z9-Z11、Pad 系）",
+  "tool": "白鹿提权 7.0（Stellar 引擎工具箱）",
+  "kernel": "5.15.178~5.15.197,6.1.145,6.1.172,6.6.127,6.12.58",
+  "cve": "",
+  "link": "https://pan.quark.cn/s/0ccdfe8ce0ba",
+  "note": "内置偏移表一键提权，支持解析官方全量包直链/本地 boot 镜像/offsets.json；内置 49 机型组 105 条 vivo 官方 CDN 全量包直链",
+  "source": "白鹿宣传"
+ },
+ {
+  "device": "iQOO 15 / 15T / Z11x / Neo10 等（vivo/iQOO 多机型）",
+  "tool": "拾玥提权 1207 更新",
+  "kernel": "6.1.172,6.12.58_0711",
+  "cve": "CVE-2026-99491,CVE-2026-98499",
+  "link": "https://drive.uc.cn/s/9e39cbf129454?public=1",
+  "note": "新增部分 6.1.172 内核（iQOO Z11x / Neo10 等）及 iQOO 15 新内核 6.12.58_0711；新增免费市场区域",
+  "source": "彦文掏nb666"
+ },
+ {
+  "device": "小米 15S Pro / 小米平板 7S Pro / 7S Pro Ultra（玄戒 O1）",
+  "tool": "XRING O1-CVE-143204 临时 ROOT（无需 Shizuku）",
+  "kernel": "6.18.21-android17-5-g284297031c53-abogki553682993-4k",
+  "cve": "CVE-2026-143204",
+  "link": "https://github.com/ChaYeWuu/XRING-CVE-2026-143204",
+  "note": "适配 HyperOS4.0 正式版；支持 KSU 3.3.2 / KSU Next 3.4.2 / 7kimisu 2.30 / SukiSU Nova 3.0.0；123 云盘 https://1819384484.share.123pan.cn/123pan/dvy9jv-mnWG?pwd=hlrz",
+  "source": "茶叶叶wuu"
+ },
+ {
+  "device": "iQOO 12 / iQOO 12 Pro",
+  "tool": "iQOO12 手机版提权（基于 99491 移植优化）",
+  "kernel": "",
+  "cve": "",
+  "link": "https://wwavy.lanzouq.com/ia0aE4kn8ryh",
+  "note": "适配最新版与 10.15 版本，实测 KSU / KSU-Next 可用；密码 9pj1",
+  "source": "谜屿"
+ },
+ {
+  "device": "iQOO Neo11 至尊版 / iQOO 15 / iQOO 15T（6.12.81）/ iQOO Neo12（6.12.58）",
+  "tool": "6.12.81 / 6.12.58 内核临时 root 工具包",
+  "kernel": "6.12.81,6.12.58",
+  "cve": "",
+  "link": "https://pan.quark.cn/s/cdfa9f8e6221",
+  "note": "需自行配置 Shizuku，开机静置约 2 分钟再提权可提高概率；非 100% 成功",
+  "source": "小林。。。"
+ },
+ {
+  "device": "vivo X100s（V2359A / PD2309 / PD2309M）",
+  "tool": "X100sTempRoot99491 一键临时 Root",
+  "kernel": "6.1.172-android14-11-maybe-dirty",
+  "cve": "CVE-2026-99491",
+  "link": "https://pan.baidu.com/s/1LubIrzmGcW3tgZy_pzSigw?pwd=m22u",
+  "note": "固件 PD2359_A_17.3.5.8.W10.V000L1 / 增量 261204204332 四项须全对上；需 KSU 3.3.1 + Shizuku/Stellar；基于 YOUIMARK/cve-2026-99491-vivo-x100s-temproot",
+  "source": "永恒星灵63808"
+ },
+ {
+  "device": "通用（内置 7 条引擎链 / 8 套载荷）",
+  "tool": "岚王 内置提权方案临时 Root 工具",
+  "kernel": "开机扫库自动匹配",
+  "cve": "",
+  "link": "https://pan.quark.cn/s/4cc19f165dbb",
+  "note": "不写开机项，未命中可导本机内核映像就地反解",
+  "source": "岚王"
+ },
+ {
+  "device": "荣耀 WIN（AAP-AN00）",
+  "tool": "AAP-AN00 CVE-2026-43499 临时 Root（SukiSU LKM）",
+  "kernel": "6.12.38",
+  "cve": "CVE-2026-43499",
+  "link": "https://wwapv.lanzout.com/b00b650o4h",
+  "note": "系统 10.0.0.175，借助 Shizuku + ksud late-load 载入 SukiSU LKM；免解 BL 不刷分区，重启失效；密码 67mp",
+  "source": "自由HOOK"
+ },
+ {
+  "device": "荣耀 Win Pad（HES-W00）",
+  "tool": "CVE-2026-143204-WinPad 开源提权（AGPL-3.0）",
+  "kernel": "6.12.81-android16-6-g890797cbdad4",
+  "cve": "CVE-2026-143204",
+  "link": "https://github.com/mingyu0401/CVE-2026-143204-WinPad",
+  "note": "从 shell 两阶段拿临时 KernelSU root；成功率约 20%，未命中大概率 panic 重启；不带 APK 构筑",
+  "source": "明雨MY"
+ },
+ {
+  "device": "vivo X200 Ultra / iQOO 13 / iQOO Neo10 Pro+ 等（橘子7 12月版）",
+  "tool": "Rootgate 提权 v1.5.2",
+  "kernel": "6.6.127(7946/3666/2741/2391/7879),6.12.81(5657/1371)",
+  "cve": "CVE-2026-98260,CVE-2026-99235",
+  "link": "https://yun.139.com/shareweb/#/w/i/2zwSobDTFqG4t",
+  "note": "新增 98260 链路 6.6.127，99235 链路 6.12.81 适配 iQOO 15 / Z11T；提取码 ilaq",
+  "source": "硅胶壳刺客"
+ },
+ {
+  "device": "iQOO 12 / iQOO 12 Pro（橘子7 全版本）",
+  "tool": "走马提权 v1.21.80",
+  "kernel": "",
+  "cve": "",
+  "link": "https://pan.baidu.com/s/1HepOs26wXbejy1RjkKsydg?pwd=69j6",
+  "note": "新增 17.3.11.5，已支持 17.3.10.1/10.5/10.11/10.15/11.5；成功率 95%；同系列 v1.21.20/35 另新增 vivo X100/X100Pro/X100s 与 iQOO Neo9Pro/Neo9SPro 适配",
+  "source": "落叶守护爱"
+ },
+ {
+  "device": "小米 10S / 10 Pro / 10 / 10 至尊 / Redmi K30S 至尊 / K30 Pro / 小米平板 5 Pro",
+  "tool": "秝墩 整合提权（最新版系统）",
+  "kernel": "",
+  "cve": "",
+  "link": "https://pan.xunlei.com/s/VP9b0CTxquuibja9Oy_WlugdA1?pwd=d6sb",
+  "note": "支持 KernelSU / SukiSU Nova，支持隐藏 SELinux 修改",
+  "source": "秝墩"
+ },
+ {
+  "device": "vivo Pad3 / iQOO Pad2 / vivo Pad5e / iQOO Pad5c",
+  "tool": "蓝厂 Pad 系列杂鱼提权工具（17.3.2.6）",
+  "kernel": "",
+  "cve": "",
+  "link": "https://pan.baidu.com/s/1OSVLQ4Bl8xvLVc1yAWh3hA?pwd=nk3s",
+  "note": "Shizuku 无线调试后进杂鱼提权，成功后自动跳转管理器；提取码 nk3s",
+  "source": "秋风守护落叶"
+ },
+ {
+  "device": "vivo / iQOO 90 款（6.6.127 六组内核）",
+  "tool": "风易冷 解析偏移秒提权工具包（6.6.127 覆盖更新）",
+  "kernel": "6.6.127-543627741/543702391/558077879/567717946/573773666/585406832",
+  "cve": "",
+  "link": "https://drive.uc.cn/s/fda60a3e0e0d4?public=1",
+  "note": "新增覆盖 6.6.127 六组内核串；备用链 https://pan.quark.cn/s/5328ba56058a",
+  "source": "风易冷"
+ },
+ {
+  "device": "iQOO Neo10（17.2.13.2）",
+  "tool": "GhostLockM 一键式提权工具",
+  "kernel": "",
+  "cve": "",
+  "link": "https://pan.xunlei.com/s/VP9Rq8mCKpcNWKIp0KBX_mzzA1?pwd=rej6#",
+  "note": "分享文件 GhostLockM-release.apk",
+  "source": "JOXEDU"
+ },
+ {
+  "device": "iQOO Neo7 SE / Z8x / Z9 / iQOO 11",
+  "tool": "清风r 新版临时工具（5.10 / 5.15 / 6.12.58）",
+  "kernel": "5.10.246,5.15.197,6.12.58",
+  "cve": "CVE-2026-99491,CVE-2026-98260",
+  "link": "https://1814044052.share.123pan.cn/123pan/dSW7Vv-0rxaH?pwd=JlmJ#",
+  "note": "5.10.x/5.15.x 走 99491 链路，6.12.58 走 98260 链路；有内置表，无表可导入分区文件或 OTA 链接；仅支持新版 KSU 与 Nova",
+  "source": "清风r"
+ },
+ {
+  "device": "小米 Max 2",
+  "tool": "mi-max2-cve-2019-2215 临时 root（基于 DSH 移植）",
+  "kernel": "",
+  "cve": "CVE-2019-2215",
+  "link": "https://github.com/lyzyyds66/mi-max2-cve-2019-2215",
+  "note": "系统须升至最新版 V11.0.2.0.NDDCNXM；release 页下载源码与成品按 README 部署运行 run.cmd",
+  "source": "一个安静的用户"
+ },
+ {
+  "device": "荣耀畅玩 60（NIC-AN00）",
+  "tool": "荣耀畅玩60 临时 ROOT 工具箱 v1.0",
+  "kernel": "5.15.149",
+  "cve": "",
+  "link": "https://pan.xunlei.com/s/VP9IUe1kORp6mik7wPVWwdtLA1?pwd=mq4p#",
+  "note": "包名 mr.root，可与旧版 DirtyFrag df.root 共存；内置 Shizuku + KSU 3.3.2 一键提权；一次开机仅一次 hook 机会；5.15.149 模块适配未在真机验证",
+  "source": "ml7891"
+ },
+ {
+  "device": "一加 Ace 6（300 系统）",
+  "tool": "GhostKey 300 系统临时 root（配 boot 文件）",
+  "kernel": "",
+  "cve": "",
+  "link": "https://github.com/EternalTimes/CVE-2026-98260-GhostKey/releases",
+  "note": "先下载对应版本 boot 文件（夸克 https://pan.quark.cn/s/aac53f2b9e3a），在 GhostKey 设置中选 boot 后开始提权",
+  "source": "童伊233"
+ },
+ {
+  "device": "vivo Pad5 / iQOO Pad5（17.2.5.10）",
+  "tool": "vivoPad5/iQOOPad5 17.2.5.10 临时 root 工具",
+  "kernel": "",
+  "cve": "",
+  "link": "https://pan.baidu.com/s/1kQSJJbtnvWby5i0D4FSYSQ?pwd=kjmf",
+  "note": "500 多个版本与日志攻破，提取码 kjmf；同版本另一链 https://pan.baidu.com/s/16i9HrF1URVlx7tn124dkcQ?pwd=iym3",
+  "source": "秋风守护落叶"
+ },
+ {
+  "device": "vivo X100 Pro / X100s Pro（OriginOS 7 12 月补丁）",
+  "tool": "X100Pro/X100sPro 一键脚本 + 手机版 APK v1.3",
+  "kernel": "",
+  "cve": "",
+  "link": "https://share.weiyun.com/J0bR2IQV",
+  "note": "修复软重启前麦克风不可用；内置 sukisu nova 临时启动，需 Shizuku；X100/X100s 未测试大概率不可用；含源码与电脑一键脚本",
+  "source": "一名神秘的网友ovo"
+ },
+ {
+  "device": "OPPO（ColorOS 16.0.0.204 / 6.6.66 内核）",
+  "tool": "DirtyWrap-Android（CVE-2026-145930）复现方案",
+  "kernel": "6.6.66.android-8-g29d86c5fc9dd-abogki428889875-4k",
+  "cve": "CVE-2026-145930",
+  "link": "https://github.com/HoneyWhiteCloud/DirtyWrap-Android",
+  "note": "adb push dw_netd_root_full 执行 full 后，可通过 ksud late-load 加载 KernelSU",
+  "source": "云伴拾光社"
+ },
+ {
+  "device": "vivo / iQOO 90 款（iQOO 11-15、Neo8-12、Z9-Z11、X90-X300、Pad 系）",
+  "tool": "斩灭剑提权",
+  "kernel": "",
+  "cve": "",
+  "link": "https://pan.quark.cn/s/09436ee3785f?pwd=1taF",
+  "note": "支持直接刷入 KSU 模块与安装 LSP 模块；夸克密码 1taF，备用迅雷 https://pan.xunlei.com/s/VP9VuynmZng3B7BftKRZeXKKA1?pwd=vm2u#",
+  "source": "DOUYXQ"
+ },
+ {
+  "device": "iQOO Pad5 Pro（17.2.13.1）",
+  "tool": "iQOOPad5Pro 临时 root 工具",
+  "kernel": "",
+  "cve": "",
+  "link": "https://pan.baidu.com/s/1WyUCoPKXAnxyP5cScU4uxg?pwd=xp44",
+  "note": "工具完全免费自取；同系列 16.1.12.1/16.1.12.2 可用山茶工具提权",
+  "source": "落叶守护爱"
+ },
+ {
+  "device": "一加 Ace 5 竞速版（12 月份补丁）",
+  "tool": "一加 Ace 5 竞速版 12 月补丁提权工具",
+  "kernel": "",
+  "cve": "",
+  "link": "https://drive.uc.cn/s/9b69633b03584",
+  "note": "新提权工具适配 12 月份安全补丁",
+  "source": "梦想XOE"
+ },
+ {
+  "device": "vivo X Fold5（17.2.14.2）",
+  "tool": "XFold5-CVE99491-Root v1.1.28 APK 态临时提权（修复版）",
+  "kernel": "6.1",
+  "cve": "CVE-2026-99491",
+  "link": "https://pan.quark.cn/s/f7ef97b72326?pwd=XPcC",
+  "note": "由 @郑柏翘Hz 主笔，KLaxy 做 bug 修复优化，仍标注未验证；修复缺失 jar 闪退、Zygisk Next 注入、残留清理与 ksud late-load 等；提取码 XPcC",
+  "source": "KLaxy"
+ },
+ {
+  "device": "Redmi K60 至尊版（澎湃 OS 4.0.3）",
+  "tool": "奶娃提权 + 双 img 解析偏移临时 root",
+  "kernel": "",
+  "cve": "",
+  "link": "https://1856841540.share.123pan.cn/123pan/AB90vd-nLKu",
+  "note": "导入下载的两个 img 解析偏移，Shizuku ADB 授权后执行待命跳转 KSU",
+  "source": "zix2333"
+ },
+ {
+  "device": "荣耀（5.10.236 通用内核）",
+  "tool": "荣耀通用内核 5.10.236 提权助手",
+  "kernel": "5.10.236",
+  "cve": "",
+  "link": "https://wwapv.lanzout.com/b00b6511cd",
+  "note": "与 @qh千鹤nn 联手推出；密码 228o",
+  "source": "自由HOOK"
+ },
+ {
+  "device": "华为 Mate 40e 5G（OCE-AN50）",
+  "tool": "CVE-2026-43499-OCE-AN50-TempRoot v7.9",
+  "kernel": "",
+  "cve": "CVE-2026-43499",
+  "link": "https://qfile.qq.com/q/BWTK03aUdq",
+  "note": "修复 7.7/7.8 权限问题；Panic 仍为概率问题，勿在管理器停留过久",
+  "source": "周文通小妹妹"
+ },
+ {
+  "device": "荣耀 WIN 平板（6.12.81 内核）",
+  "tool": "CVE-2026-143466 临时 root 方法开源（AGPL-3.0）",
+  "kernel": "6.12.81",
+  "cve": "CVE-2026-143466",
+  "link": "https://github.com/mingyu0401/CVE-2026-143466-6.12.81",
+  "note": "过程约 30 秒，开机即用无需等待，仅方法不含构筑 APK；致谢 Hyunwoo Kim (@v4bel) UAR 上游实现",
+  "source": "明雨MY"
+ },
+ {
+  "device": "iQOO 11（16.3.13.10）",
+  "tool": "iQOO 11 16.3.13.10 提权工具",
+  "kernel": "",
+  "cve": "",
+  "link": "https://c.wss.ink/f/9ln5h72jzp5",
+  "note": "适配最新版 16.3.13.10",
+  "source": "sbmatch"
+ },
+ {
+  "device": "iQOO Neo10 Pro+",
+  "tool": "iQOO Neo10 Pro+ 临时 Root 提权工具",
+  "kernel": "",
+  "cve": "",
+  "link": "https://pan.baidu.com/s/14ZTkWq1JFHZx0r9zslFWOQ?pwd=0gep",
+  "note": "工具完全免费投币自取",
+  "source": "落叶守护爱"
+ },
+ {
+  "device": "vivo Y76s（PD2156U）",
+  "tool": "vivo-Y76s_PD2156U_application GhostLock 临时 root",
+  "kernel": "4.14",
+  "cve": "",
+  "link": "https://github.com/WJNKAC/vivo-Y76s_PD2156U_application",
+  "note": "全程 AI 实现，仅 adb 下运行链测试；TRIGGER 偶发自重启可重试；su 被 vivo 拦截需改用 su_ns；参考 GhostLock-OPPO-PCKM00；运行时会破坏 misc 链中补救",
+  "source": "为将来"
+ },
+ {
+  "device": "vivo（16.3/16.5 版本，vivo X500 Pro 理论上可用）",
+  "tool": "Stellar 一键临时 root（去弹窗修改版）",
+  "kernel": "",
+  "cve": "",
+  "link": "https://yun.139.com/shareweb/#/w/i/2zwSppKfNQXp3",
+  "note": "移动云盘提取码 zmbh，开机只尝试一次不成功重启再试；感谢 @SeemlyShoe；#383 帖附 16.3/16.5 专用说明",
+  "source": "蹲着看南边的风景"
+ },
+ {
+  "device": "iQOO Z1x",
+  "tool": "iQOO Z1x 临时 root 一键脚本 + 管理器",
+  "kernel": "",
+  "cve": "",
+  "link": "https://pan.quark.cn/s/b0aa24c79bc7?pwd=skc3",
+  "note": "SELinux 可正常修改，但隐藏 SELinux 修改受内核限制不可用，切勿用一键隐藏否则可能 panic/变砖；提取码 skc3",
+  "source": "与光同辞尘"
+ },
+ {
+  "device": "三星 Galaxy S24+（SM-9260 / OneUI 9.0 EZK5）",
+  "tool": "SM-9260 OneUI9.0 EZK5 临时 root",
+  "kernel": "",
+  "cve": "",
+  "link": "https://s-share.samsungcloudcn.com/zB48EAvPGVAT",
+  "note": "基于 @广吿联盟 开源项目适配",
+  "source": "丿古月灬"
+ },
+ {
+  "device": "三星 Galaxy Z Fold7 国行",
+  "tool": "Fold7 国行自编译临时 root",
+  "kernel": "",
+  "cve": "",
+  "link": "https://quickshare.samsungcloud.com/eyUdrpbVUfjB",
+  "note": "仅适配国行 Fold7",
+  "source": "买不起了买不起了"
+ },
+ {
+  "device": "iQOO 12（10.5 版本）",
+  "tool": "CVE-2026-99491-iQOO12-10.5-port v1.16",
+  "kernel": "",
+  "cve": "CVE-2026-99491",
+  "link": "https://github.com/Rachamchen/CVE-2026-99491-iQOO12-10.5-port/releases/tag/1.16",
+  "note": "开源移植版 v1.16",
+  "source": "你吃过腰果鸡丁吗"
+ },
+ {
+  "device": "通用（Sesame 307 版）",
+  "tool": "Sesame Root 307 版本临时 Root",
+  "kernel": "",
+  "cve": "",
+  "link": "https://github-store.org/app?repo=Haoyu-UT/sesame-root",
+  "note": "307 版本临时 Root 镜像页",
+  "source": "HHH贝贝"
+ },
+ {
+  "device": "通用（一批新公开漏洞）",
+  "tool": "AwesomeHyper 公开 5 个临时 Root 漏洞仓库",
+  "kernel": "",
+  "cve": "CVE-2026-97935,CVE-2026-80770,CVE-2026-64366,CVE-2026-90329,CVE-2026-80521",
+  "link": "https://github.com/AwesomeHyper/CVE-2026-97935",
+  "note": "97935 Named histogram trigger UAF→任意内核写；80770 hid-nintendo joycon_ctlr UAF 独立利用；其余 64366/90329/80521 见同组织仓库；大部分由 @woshigenm @青木信史 完成",
+  "source": "Smartisan_Apple"
+ },
+ {
+  "device": "iQOO Neo11 / iQOO 13",
+  "tool": "云序Rj 临时 root 工具包",
+  "kernel": "",
+  "cve": "",
+  "link": "https://pan.quark.cn/s/8acecd280fc3#",
+  "note": "夸克分享，话题标注 #iQOONeo11# #iQOO13#",
+  "source": "云序Rj"
+ },
+ {
+  "device": "通用（GhostKey 修改版）",
+  "tool": "GhostKey 修改版（去开始 5 秒弹窗 / 可改软件名与图标）",
+  "kernel": "",
+  "cve": "",
+  "link": "https://yun.139.com/shareweb/#/w/i/2zwSo8DELgjk9",
+  "note": "中国移动云盘分享",
+  "source": "夜雨听阑"
+ }
+]
